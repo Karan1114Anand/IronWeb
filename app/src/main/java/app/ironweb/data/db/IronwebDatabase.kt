@@ -20,6 +20,7 @@ abstract class IronwebDatabase : RoomDatabase() {
     abstract fun recordDao(): RecordDao
     abstract fun badgeDao(): BadgeDao
     abstract fun questDao(): QuestDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         fun build(context: Context): IronwebDatabase =

@@ -18,6 +18,9 @@ class AppContainer(context: Context) {
     val db: IronwebDatabase by lazy { IronwebDatabase.build(appContext) }
     val settingsStore: SettingsStore by lazy { SettingsStore(appContext) }
     val repository: Repository by lazy {
-        Repository(db, settingsStore.settings, clock = { LocalDate.now() }, onChanged = { onChanged() })
+        Repository(
+            db, settingsStore.settings, clock = { LocalDate.now() }, onChanged = { onChanged() },
+            applySettings = { new -> settingsStore.update { new } },
+        )
     }
 }

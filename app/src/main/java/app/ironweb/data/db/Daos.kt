@@ -93,3 +93,31 @@ interface QuestDao {
     @Query("SELECT * FROM quests WHERE date BETWEEN :from AND :to ORDER BY date, idx")
     fun observeBetween(from: String, to: String): Flow<List<QuestEntity>>
 }
+
+/** Whole-table access for JSON backup export/import. */
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM blocks ORDER BY id") suspend fun blocks(): List<BlockEntity>
+    @Query("SELECT * FROM completions ORDER BY blockId, date") suspend fun completions(): List<CompletionEntity>
+    @Query("SELECT * FROM links ORDER BY id") suspend fun links(): List<LinkEntity>
+    @Query("SELECT * FROM day_records ORDER BY date") suspend fun dayRecords(): List<DayRecordEntity>
+    @Query("SELECT * FROM week_records ORDER BY weekStart") suspend fun weekRecords(): List<WeekRecordEntity>
+    @Query("SELECT * FROM badges ORDER BY `key`") suspend fun badges(): List<BadgeEntity>
+    @Query("SELECT * FROM quests ORDER BY date, idx") suspend fun quests(): List<QuestEntity>
+
+    @Query("DELETE FROM links") suspend fun clearLinks()
+    @Query("DELETE FROM completions") suspend fun clearCompletions()
+    @Query("DELETE FROM blocks") suspend fun clearBlocks()
+    @Query("DELETE FROM day_records") suspend fun clearDayRecords()
+    @Query("DELETE FROM week_records") suspend fun clearWeekRecords()
+    @Query("DELETE FROM badges") suspend fun clearBadges()
+    @Query("DELETE FROM quests") suspend fun clearQuests()
+
+    @Insert suspend fun insertBlocks(e: List<BlockEntity>)
+    @Insert suspend fun insertCompletions(e: List<CompletionEntity>)
+    @Insert suspend fun insertLinks(e: List<LinkEntity>)
+    @Insert suspend fun insertDayRecords(e: List<DayRecordEntity>)
+    @Insert suspend fun insertWeekRecords(e: List<WeekRecordEntity>)
+    @Insert suspend fun insertBadges(e: List<BadgeEntity>)
+    @Insert suspend fun insertQuests(e: List<QuestEntity>)
+}

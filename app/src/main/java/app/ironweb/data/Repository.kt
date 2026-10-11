@@ -74,6 +74,7 @@ class Repository(
     private val settings: Flow<Settings>,
     private val clock: () -> LocalDate,
     private val onChanged: () -> Unit,
+    private val applySettings: suspend (Settings) -> Unit = {},
 ) {
     private val blockDao = db.blockDao()
     private val completionDao = db.completionDao()
@@ -81,6 +82,7 @@ class Repository(
     private val recordDao = db.recordDao()
     private val badgeDao = db.badgeDao()
     private val questDao = db.questDao()
+    private val backupDao = db.backupDao()
 
     private val _newBadges = MutableSharedFlow<BadgeKey>(extraBufferCapacity = 16)
 
@@ -304,6 +306,60 @@ class Repository(
             }
         }
         onChanged()
+    }
+
+    // ---------------------------------------------------------------- backup
+
+    /** Serializes every table plus the settings into one versioned JSON document. */
+    suspend fun exportJson(): String {
+        val s = settings.first()
+        val file = db.withTransaction {
+            BackupFile(
+                blocks = backupDao.blocks().map { it.toDto() },
+                completions = backupDao.completions().map { it.toDto() },
+                links = backupDao.links().map { it.toDto() },
+                dayRecords = backupDao.dayRecords().map { it.toDto() },
+                weekRecords = backupDao.weekRecords().map { it.toDto() },
+                badges = backupDao.badges().map { it.toDto() },
+                quests = backupDao.quests().map { it.toDto() },
+                settings = s.toDto(),
+            )
+        }
+        return Backup.encode(file)
+    }
+
+    /**
+     * Validates the whole file first, then replaces ALL data (and settings) in one transaction.
+     * On any failure the existing data is untouched and [onChanged] is not called.
+     */
+    suspend fun importJson(json: String): Result<Unit> {
+        val file = Backup.decode(json).getOrElse { return Result.failure(it) }
+        return try {
+            val newSettings = file.settings.toSettings()
+            db.withTransaction {
+                backupDao.clearLinks()
+                backupDao.clearCompletions()
+                backupDao.clearBlocks()
+                backupDao.clearDayRecords()
+                backupDao.clearWeekRecords()
+                backupDao.clearBadges()
+                backupDao.clearQuests()
+                backupDao.insertBlocks(file.blocks.map { it.toEntity() })
+                backupDao.insertLinks(file.links.map { it.toEntity() })
+                backupDao.insertCompletions(file.completions.map { it.toEntity() })
+                backupDao.insertDayRecords(file.dayRecords.map { it.toEntity() })
+                backupDao.insertWeekRecords(file.weekRecords.map { it.toEntity() })
+                backupDao.insertBadges(file.badges.map { it.toEntity() })
+                backupDao.insertQuests(file.quests.map { it.toEntity() })
+                applySettings(newSettings)
+            }
+            onChanged()
+            Result.success(Unit)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException("Import failed, existing data was kept: ${e.message ?: e.javaClass.simpleName}"))
+        }
     }
 
     // ---------------------------------------------------------------- internals
