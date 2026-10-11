@@ -95,7 +95,7 @@ val TimelineHeight: Dp = TrackTop + HourHeight * (LAST_HOUR - FIRST_HOUR) + Trac
 
 /** Scroll offset (px) that puts [minute] near the top of the viewport. */
 fun timelineOffsetPx(minute: Int, density: Float): Int =
-    ((TrackTop.value + (minute - FIRST_MINUTE).coerceAtLeast(0) * HourHeight.value / 60f) * density).toInt()
+    (((minute - FIRST_MINUTE).coerceAtLeast(0) * HourHeight.value / 60f) * density).toInt()
 
 private fun minuteToY(minute: Int): Dp = TrackTop + HourHeight * ((minute - FIRST_MINUTE) / 60f)
 
@@ -431,7 +431,9 @@ private fun TimelinePlate(
                             Spacer(Modifier.width(4.dp))
                         }
                         Text(
-                            TimeFormat.range(shownStart, shownEnd, is24h),
+                            // Narrow columns show the start only; the full range is in the description.
+                            if (width < 168.dp && !dragging) TimeFormat.format(shownStart, is24h)
+                            else TimeFormat.range(shownStart, shownEnd, is24h),
                             style = NumeralStyle.copy(fontSize = 12.sp, lineHeight = 16.sp),
                             color = if (dragging) colors.primary else colors.onSurfaceVariant,
                             maxLines = 1,

@@ -43,6 +43,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.ironweb.ui.components.IronIcons
+import app.ironweb.ui.day.DayScreen
+import app.ironweb.ui.day.DayViewModel
+import app.ironweb.ui.editor.EditorScreen
+import app.ironweb.ui.editor.EditorViewModel
 import app.ironweb.ui.home.HomeScreen
 import app.ironweb.ui.home.HomeViewModel
 import app.ironweb.ui.ironwebViewModel
@@ -55,10 +59,15 @@ object Routes {
     const val PROGRESS = "progress"
     const val SETTINGS = "settings"
     const val DAY = "day/{epochDay}"
-    const val EDITOR = "editor/{blockId}?date={epochDay}"
+    const val EDITOR = "editor/{blockId}?date={epochDay}&start={start}"
 
     fun day(epochDay: Long) = "day/$epochDay"
-    fun editor(blockId: Long, epochDay: Long) = "editor/$blockId?date=$epochDay"
+
+    /** [startMinute] prefills a new block's slot; null uses the editor's default. */
+    fun editor(blockId: Long, epochDay: Long, startMinute: Int? = null) =
+        "editor/$blockId?date=$epochDay" + (startMinute?.let { "&start=$it" } ?: "")
+
+    fun hidesBars(route: String?) = route?.startsWith("editor/") == true
 }
 
 private data class TopLevel(val route: String, val label: String, val icon: ImageVector)
@@ -88,7 +97,7 @@ fun IronwebNav(nav: NavHostController = rememberNavController()) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 bottomBar = {
-                    Column {
+                    if (!Routes.hidesBars(current)) Column {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                             topLevel.forEach { t ->
@@ -110,7 +119,7 @@ fun IronwebNav(nav: NavHostController = rememberNavController()) {
             ) { padding -> Graph(nav, padding) }
         } else {
             Row(Modifier.fillMaxSize()) {
-                NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
+                if (!Routes.hidesBars(current)) NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                     topLevel.forEach { t ->
                         NavigationRailItem(
                             selected = current == t.route,
@@ -125,11 +134,11 @@ fun IronwebNav(nav: NavHostController = rememberNavController()) {
                         )
                     }
                 }
-                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (!Routes.hidesBars(current)) VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
-                    contentWindowInsets = ScaffoldDefaults.contentWindowInsets
-                        .only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
+                    contentWindowInsets = if (Routes.hidesBars(current)) ScaffoldDefaults.contentWindowInsets
+                    else ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
                 ) { padding -> Graph(nav, padding) }
             }
         }
@@ -160,25 +169,36 @@ private fun RouteGraph(nav: NavHostController, padding: PaddingValues) {
                 contentPadding = padding,
                 onOpenBlock = { id, day -> nav.navigate(Routes.editor(id, day)) },
                 onAddBlock = { day -> nav.navigate(Routes.editor(0, day)) },
+                onOpenDay = { day -> nav.navigate(Routes.day(day)) },
             )
         }
         composable(Routes.WEEK) { Placeholder("Week", padding) }
         composable(Routes.MONTH) { Placeholder("Month", padding) }
         composable(Routes.PROGRESS) { Placeholder("Progress", padding) }
         composable(Routes.SETTINGS) { Placeholder("Settings", padding) }
-        composable(Routes.DAY, listOf(navArgument("epochDay") { type = NavType.LongType })) {
-            val day = LocalDate.ofEpochDay(it.arguments?.getLong("epochDay") ?: LocalDate.now().toEpochDay())
-            Placeholder("Day $day", padding)
+        composable(Routes.DAY, listOf(navArgument("epochDay") { type = NavType.LongType })) { entry ->
+            val day = LocalDate.ofEpochDay(entry.arguments?.getLong("epochDay") ?: LocalDate.now().toEpochDay())
+            val vm = ironwebViewModel { DayViewModel(it.repository, it.settingsStore.settings, day) }
+            DayScreen(
+                vm = vm,
+                contentPadding = padding,
+                onBack = { nav.popBackStack() },
+                onOpenEditor = { id, epochDay, start -> nav.navigate(Routes.editor(id, epochDay, start)) },
+            )
         }
         composable(
             Routes.EDITOR,
             listOf(
                 navArgument("blockId") { type = NavType.LongType },
                 navArgument("epochDay") { type = NavType.LongType; defaultValue = LocalDate.now().toEpochDay() },
+                navArgument("start") { type = NavType.IntType; defaultValue = -1 },
             ),
-        ) {
-            val id = it.arguments?.getLong("blockId") ?: 0L
-            Placeholder(if (id == 0L) "New block" else "Edit block", padding)
+        ) { entry ->
+            val id = entry.arguments?.getLong("blockId") ?: 0L
+            val day = LocalDate.ofEpochDay(entry.arguments?.getLong("epochDay") ?: LocalDate.now().toEpochDay())
+            val start = entry.arguments?.getInt("start")?.takeIf { it >= 0 }
+            val vm = ironwebViewModel { EditorViewModel(it.repository, it.settingsStore.settings, id, day, start) }
+            EditorScreen(vm = vm, contentPadding = padding, onClose = { nav.popBackStack() })
         }
     }
 }

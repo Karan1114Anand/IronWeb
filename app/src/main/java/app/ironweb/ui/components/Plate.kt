@@ -187,7 +187,7 @@ internal fun CheckControl(
     disabledReason: String? = null,
     touchSize: Dp = 56.dp,
 ) {
-    val outline = if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant
+    val outline = if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outline.copy(alpha = 0.75f)
     val fill = MaterialTheme.colorScheme.primary
     val onFill = MaterialTheme.colorScheme.onPrimary
     Box(

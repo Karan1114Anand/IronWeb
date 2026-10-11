@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +61,7 @@ fun HomeScreen(
     onOpenBlock: (blockId: Long, epochDay: Long) -> Unit,
     onAddBlock: (epochDay: Long) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
+    onOpenDay: (epochDay: Long) -> Unit = {},
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.onOpened() }
@@ -71,9 +75,11 @@ fun HomeScreen(
         },
         onOpen = { onOpenBlock(it.block.id, state.date.toEpochDay()) },
         onAdd = { onAddBlock(state.date.toEpochDay()) },
+        onOpenDay = { onOpenDay(state.date.toEpochDay()) },
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeContent(
     state: HomeState,
@@ -81,6 +87,7 @@ fun HomeContent(
     onToggle: (BlockItem) -> Unit,
     onOpen: (BlockItem) -> Unit,
     onAdd: () -> Unit,
+    onOpenDay: () -> Unit = {},
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -114,16 +121,25 @@ fun HomeContent(
                 )
             }
             item(key = "add") {
-                OutlinedButton(
-                    onClick = onAdd,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier
-                        .padding(horizontal = Gutter, vertical = 16.dp)
-                        .heightIn(min = 48.dp),
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(horizontal = Gutter, vertical = 16.dp),
                 ) {
-                    Icon(IronIcons.Plus, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Add block")
+                    OutlinedButton(
+                        onClick = onAdd,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Icon(IronIcons.Plus, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Add block")
+                    }
+                    TextButton(onClick = onOpenDay, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Icon(IronIcons.Clock, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Open timeline")
+                    }
                 }
             }
         }
@@ -132,6 +148,7 @@ fun HomeContent(
 
 private val Gutter = 16.dp
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LevelHeader(state: HomeState) {
     val level = state.level
@@ -158,23 +175,29 @@ private fun LevelHeader(state: HomeState) {
             )
         }
         Spacer(Modifier.height(14.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                IronIcons.Flame,
-                contentDescription = null,
-                tint = if (state.streak > 0) Temper.Bronze else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                when (state.streak) {
-                    0 -> "No streak yet"
-                    1 -> "1 day streak"
-                    else -> "${state.streak} day streak"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Spacer(Modifier.width(20.dp))
+        // FlowRow: at 200% font on 360dp the week average wraps below the streak instead of breaking.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    IronIcons.Flame,
+                    contentDescription = null,
+                    tint = if (state.streak > 0) Temper.Bronze else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    when (state.streak) {
+                        0 -> "No streak yet"
+                        1 -> "1 day streak"
+                        else -> "${state.streak} day streak"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             Text(
                 "${(state.weekAverage * 100).roundToInt()}% this week",
                 style = MaterialTheme.typography.bodyMedium,
