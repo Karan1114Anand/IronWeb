@@ -385,8 +385,59 @@ class RepositoryTest {
 
         assertEquals(0, db.completionDao().countAll())
         assertEquals(before, changes)
-        repo.setCompleted(weekly, d("2026-10-19"), true)
+        repo.setCompleted(weekly, today, true)
         assertEquals(1, db.completionDao().countAll())
         assertFalse(db.blockDao().get(weekly)!!.archived)
+    }
+
+    @Test fun futureDateIsRejectedTodayAccepted() = runTest {
+        val id = repo.saveBlock(block(), emptyList())
+        val before = changes
+        assertRejected { repo.setCompleted(id, d("2026-10-13"), true) }
+        assertEquals(0, db.completionDao().countAll())
+        assertNull(record("2026-10-13"))
+        assertEquals(before, changes)
+
+        repo.setCompleted(id, today, true)
+        assertEquals(1, db.completionDao().countAll())
+        assertEquals(DayRecordEntity("2026-10-12", 1, 1, 100, 0), record("2026-10-12"))
+        assertEquals(before + 1, changes)
+    }
+
+    @Test fun archivedBlockHistoryIsReadOnly() = runTest {
+        today = d("2026-10-10")
+        val x = repo.saveBlock(block("X"), emptyList())
+        repo.setCompleted(x, today, true)
+        today = d("2026-10-12")
+        repo.deleteBlock(x)
+        assertTrue(db.blockDao().get(x)!!.archived)
+        assertEquals(DayRecordEntity("2026-10-10", 1, 1, 100, 0), record("2026-10-10"))
+        assertEquals(100, totalXp())
+        assertTrue(repo.observeDay(d("2026-10-10")).first().items.single().completed)
+        val before = changes
+
+        assertRejected { repo.setCompleted(x, d("2026-10-10"), false) }
+        assertRejected { repo.setCompleted(x, d("2026-10-11"), true) }
+
+        assertEquals(DayRecordEntity("2026-10-10", 1, 1, 100, 0), record("2026-10-10"))
+        assertNull(record("2026-10-11"))
+        assertEquals(100, totalXp())
+        assertEquals(1, db.completionDao().countAll())
+        assertEquals(before, changes)
+    }
+
+    @Test fun recomputeTodayAppliesNewMultipliers() = runTest {
+        val id = repo.saveBlock(block(category = Category.STUDY), emptyList())
+        repo.saveBlock(block("Other", 200, 260), emptyList())
+        repo.setCompleted(id, today, true)
+        assertEquals(DayRecordEntity("2026-10-12", 2, 1, 50, 0), record("2026-10-12"))
+
+        settings.value = Settings(multipliers = Category.entries.associateWith { 1.0 } + (Category.STUDY to 1.5))
+        assertEquals(DayRecordEntity("2026-10-12", 2, 1, 50, 0), record("2026-10-12"))
+        val before = changes
+        repo.recomputeToday()
+        assertEquals(DayRecordEntity("2026-10-12", 2, 1, 75, 0), record("2026-10-12"))
+        assertEquals(75, totalXp())
+        assertEquals(before + 1, changes)
     }
 }

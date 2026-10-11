@@ -196,13 +196,17 @@ class Repository(
 
     // ---------------------------------------------------------------- completions
 
-    /** Idempotent. Throws IllegalArgumentException when the block does not occur on [date]. */
+    /**
+     * Idempotent. Throws IllegalArgumentException when the block does not occur on [date], when [date]
+     * is after today, or when the block is archived (deleted blocks are read-only history).
+     */
     suspend fun setCompleted(blockId: Long, date: LocalDate, done: Boolean) {
         val s = settings.first()
         val unlocked = db.withTransaction {
             val e = blockDao.get(blockId) ?: throw IllegalArgumentException("No block $blockId")
             require(Occurrences.occursOn(e.toDomain(), date)) { "Block $blockId does not occur on $date" }
-            require(!e.archived || date.isBefore(clock())) { "Block $blockId is deleted from $date on" }
+            require(!e.archived) { "Block $blockId is deleted; its history is read-only" }
+            require(!date.isAfter(clock())) { "Cannot complete $date before it happens" }
             val key = date.toString()
             if (done) completionDao.insert(CompletionEntity(blockId, key, System.currentTimeMillis()))
             else completionDao.delete(blockId, key)
@@ -210,6 +214,13 @@ class Repository(
             checkBadges(s)
         }
         unlocked.forEach { _newBadges.tryEmit(it) }
+        onChanged()
+    }
+
+    /** Recomputes today's DayRecord with the current settings (e.g. after a multiplier change). */
+    suspend fun recomputeToday() {
+        val s = settings.first()
+        db.withTransaction { recomputeDay(clock(), s) }
         onChanged()
     }
 
