@@ -28,7 +28,7 @@ val ArchivoHeading = archivo(width = 80f, weight = 700)
 /** Normal width regular: body text. */
 val ArchivoBody = archivo(width = 100f, weight = 400)
 
-/** Tabular numerals for times and counters. */
+/** Tabular numerals for times and counters; the only styles that set "tnum". Size comes from the caller. */
 val NumeralStyle = TextStyle(
     fontFamily = ArchivoHeading,
     fontWeight = FontWeight.Bold,
@@ -40,7 +40,6 @@ private fun heading(size: Int, line: Int) = TextStyle(
     fontWeight = FontWeight.Bold,
     fontSize = size.sp,
     lineHeight = line.sp,
-    fontFeatureSettings = "tnum",
 )
 
 private fun body(size: Int, line: Int) = TextStyle(
@@ -63,7 +62,7 @@ val IronwebTypography = Typography(
     bodyLarge = body(16, 24),
     bodyMedium = body(14, 20),
     bodySmall = body(12, 16),
-    labelLarge = body(14, 20).copy(fontFeatureSettings = "tnum"),
-    labelMedium = body(12, 16).copy(fontFeatureSettings = "tnum"),
-    labelSmall = body(11, 16).copy(fontFeatureSettings = "tnum"),
+    labelLarge = body(14, 20).copy(fontWeight = FontWeight.Medium),
+    labelMedium = body(12, 16).copy(fontWeight = FontWeight.Medium),
+    labelSmall = body(11, 16).copy(fontWeight = FontWeight.Medium),
 )

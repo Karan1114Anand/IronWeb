@@ -1,3 +1,5 @@
 <resources>
     <color name="ic_launcher_background">#12161B</color>
+    <!-- Frost Steel in light, Iron in night (values-night). -->
+    <color name="window_background">#EEF1F4</color>
 </resources>
