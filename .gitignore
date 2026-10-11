@@ -1,1 +1,11 @@
 .superpowers/
+.toolchain/
+local.properties
+*.jks
+*.keystore
+keystore.properties
+build/
+.gradle/
+.idea/
+*.apk
+!release-notes/*.apk
