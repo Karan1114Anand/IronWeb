@@ -19,13 +19,26 @@ class DragMathTest {
     @Test fun movesBackwards() =
         assertEquals(MoveTarget(360, 405), DragMath.snap(420, -120f, ppm, 45)) // -60 min
 
-    @Test fun offGridStartSnapsToGrid() =
-        assertEquals(MoveTarget(540, 590), DragMath.snap(545, 0f, ppm, 50))
+    // The delta snaps, not the absolute start: an off-grid block keeps its minute offset.
+    @Test fun offGridUnmovedStaysPut() =
+        assertEquals(MoveTarget(545, 595), DragMath.snap(545, 0f, ppm, 50))
+
+    @Test fun offGridSmallMoveStaysPut() =
+        assertEquals(MoveTarget(430, 475), DragMath.snap(430, 12f, ppm, 45)) // 6 min
+
+    @Test fun offGridMovesByWholeSteps() =
+        assertEquals(MoveTarget(560, 610), DragMath.snap(545, 30f, ppm, 50)) // +15 min
+
+    @Test fun offGridMovesBackByWholeSteps() =
+        assertEquals(MoveTarget(400, 445), DragMath.snap(430, -64f, ppm, 45)) // -32 min -> -30
+
+    @Test fun offGridClampsAtStartOfDay() =
+        assertEquals(MoveTarget(0, 45), DragMath.snap(10, -100f, ppm, 45))
 
     @Test fun keepsDuration() {
         val t = DragMath.snap(600, 95f, ppm, 70)
         assertEquals(70, t.end - t.start)
-        assertEquals(0, t.start % 15)
+        assertEquals(0, (t.start - 600) % 15)
     }
 
     @Test fun clampsAtStartOfDay() =

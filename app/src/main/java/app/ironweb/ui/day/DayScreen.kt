@@ -34,7 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -56,6 +59,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import app.ironweb.IronwebApp
 import app.ironweb.data.BlockItem
 import app.ironweb.domain.RecurrenceType
 import app.ironweb.ui.TimeFormat
@@ -67,7 +76,6 @@ import app.ironweb.ui.editor.EditorScreen
 import app.ironweb.ui.editor.EditorValidation
 import app.ironweb.ui.editor.EditorViewModel
 import app.ironweb.ui.editor.deleteText
-import app.ironweb.ui.ironwebViewModel
 import app.ironweb.ui.theme.NumeralStyle
 import app.ironweb.ui.theme.PlateShape
 import java.time.LocalDate
@@ -79,8 +87,11 @@ const val MOVES_SERIES = "Moves every day this block repeats."
 
 private data class PendingMove(val blockId: Long, val start: Int, val end: Int)
 
-/** What the right pane shows on tablets: an existing block (start null) or a new one at [start]. */
-private data class PaneTarget(val blockId: Long, val start: Int?)
+/**
+ * What the right pane shows on tablets: an existing block (start null) or a new one at [start].
+ * [openId] is unique per open, so every open gets a fresh editor (never a closed or stale one).
+ */
+internal data class PaneTarget(val blockId: Long, val start: Int?, val openId: Int)
 
 @Composable
 fun DayScreen(
@@ -97,6 +108,7 @@ fun DayScreen(
     val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val twoPane = windowWidth >= 600.dp
     var pane by remember { mutableStateOf<PaneTarget?>(null) }
+    var opens by remember { mutableIntStateOf(0) }
     LaunchedEffect(state.date) { pane = null }
 
     var pendingMove by remember { mutableStateOf<PendingMove?>(null) }
@@ -105,10 +117,10 @@ fun DayScreen(
 
     fun item(id: Long): BlockItem? = state.items.firstOrNull { it.block.id == id }
     val open: (Long) -> Unit = { id ->
-        if (twoPane) pane = PaneTarget(id, null) else onOpenEditor(id, state.date.toEpochDay(), null)
+        if (twoPane) pane = PaneTarget(id, null, ++opens) else onOpenEditor(id, state.date.toEpochDay(), null)
     }
     val add: (Int?) -> Unit = { minute ->
-        if (twoPane) pane = PaneTarget(0, minute) else onOpenEditor(0, state.date.toEpochDay(), minute)
+        if (twoPane) pane = PaneTarget(0, minute, ++opens) else onOpenEditor(0, state.date.toEpochDay(), minute)
     }
     val move: (Long, Int, Int) -> Unit = { id, s, e ->
         val recurring = item(id)?.block?.recurrence?.type?.let { it != RecurrenceType.NONE } ?: false
@@ -152,17 +164,16 @@ fun DayScreen(
                         .fillMaxHeight()
                         .padding(bottom = contentPadding.calculateBottomPadding()),
                 ) {
-                    val target = pane
-                    if (target == null) {
-                        PanePrompt(onAdd = { add(null) })
-                    } else {
-                        key(target, state.date) {
-                            val editorVm = ironwebViewModel(key = "pane-${target.blockId}-${target.start}-${state.date}") {
-                                EditorViewModel(it.repository, it.settingsStore.settings, target.blockId, state.date, target.start)
-                            }
-                            EditorScreen(vm = editorVm, onClose = { pane = null })
-                        }
-                    }
+                    val app = LocalContext.current.applicationContext as IronwebApp
+                    val day = state.date
+                    EditorPane(
+                        target = pane,
+                        newEditor = { t ->
+                            EditorViewModel(app.container.repository, app.container.settingsStore.settings, t.blockId, day, t.start)
+                        },
+                        onClose = { pane = null },
+                        onAdd = { add(null) },
+                    )
                 }
             }
         }
@@ -254,6 +265,7 @@ private fun DayPane(
             onReschedule = onReschedule,
             onAddAt = { onAdd(it) },
             scrollState = scroll,
+            haptics = state.haptics,
             contentPadding = PaddingValues(top = 4.dp, bottom = bottomPadding + 16.dp),
             modifier = Modifier
                 .fillMaxWidth()
@@ -492,5 +504,35 @@ private fun RescheduleDialog(item: BlockItem, is24h: Boolean, onDismiss: () -> U
             picking = null
             end = if (m == 0) 1440 else m
         })
+    }
+}
+
+/**
+ * The tablet editor pane. Each [PaneTarget.openId] gets its own ViewModelStore, cleared when that
+ * open ends, so a saved, deleted or cancelled editor is never reused.
+ */
+@Composable
+internal fun EditorPane(
+    target: PaneTarget?,
+    newEditor: (PaneTarget) -> EditorViewModel,
+    onClose: () -> Unit,
+    onAdd: () -> Unit,
+) {
+    if (target == null) {
+        PanePrompt(onAdd = onAdd)
+        return
+    }
+    key(target.openId) {
+        val owner = remember {
+            object : ViewModelStoreOwner {
+                override val viewModelStore = ViewModelStore()
+            }
+        }
+        DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
+        val vm: EditorViewModel = viewModel(
+            viewModelStoreOwner = owner,
+            factory = viewModelFactory { initializer { newEditor(target) } },
+        )
+        EditorScreen(vm = vm, onClose = onClose)
     }
 }

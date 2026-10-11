@@ -47,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
@@ -123,6 +122,7 @@ fun Timeline(
     onAddAt: (minute: Int) -> Unit = {},
     scrollState: ScrollState = rememberScrollState(),
     contentPadding: PaddingValues = PaddingValues(),
+    haptics: Boolean = true,
 ) {
     val pxPerMinute = with(LocalDensity.current) { HourHeight.toPx() } / 60f
     val gutter = if (is24h) 52.dp else 60.dp
@@ -157,6 +157,7 @@ fun Timeline(
                         height = maxOf(bottom - top, MinPlateHeight),
                         pxPerMinute = pxPerMinute,
                         canComplete = canComplete,
+                        haptics = haptics,
                         selected = b.id == selectedId,
                         onToggle = { onToggle(b.id) },
                         onOpen = { onOpen(b.id) },
@@ -286,6 +287,7 @@ private fun TimelinePlate(
     height: Dp,
     pxPerMinute: Float,
     canComplete: Boolean,
+    haptics: Boolean,
     selected: Boolean,
     onToggle: () -> Unit,
     onOpen: () -> Unit,
@@ -303,6 +305,7 @@ private fun TimelinePlate(
     var dragPx by remember { mutableFloatStateOf(0f) }
     val target = if (dragging) DragMath.snap(b.startMinute, dragPx, pxPerMinute, b.durationMinutes) else null
     val haptic = LocalHapticFeedback.current
+    val latestHaptics by rememberUpdatedState(haptics)
     val latest by rememberUpdatedState(Triple(onOpen, onMove, onPreview))
     val block by rememberUpdatedState(b)
 
@@ -363,27 +366,44 @@ private fun TimelinePlate(
                                 }
                                 if (outcome == 1) latest.first()
                                 if (outcome != 0) return@awaitEachGesture
-                                // Phase 2: long press. Release without a snapped change opens the menu.
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                dragPx = 0f
-                                dragging = true
-                                latest.third(block.startMinute)
-                                var last: PointerInputChange? = null
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val c = event.changes.firstOrNull { it.id == down.id } ?: break
-                                    last = c
-                                    if (!c.pressed) { c.consume(); break }
-                                    dragPx += c.positionChange().y
-                                    c.consume()
-                                    latest.third(DragMath.snap(block.startMinute, dragPx, pxPerMinute, block.durationMinutes).start)
+                                // Phase 2: long press. Menu vs move is decided by the gesture: release
+                                // without travelling past touch slop opens the menu; a real drag moves by
+                                // whole 15-minute steps; a cancel (synthetic, already consumed) does nothing.
+                                if (latestHaptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                var released = false
+                                var travelled = false
+                                try {
+                                    dragPx = 0f
+                                    dragging = true
+                                    latest.third(block.startMinute)
+                                    var totalPx = 0f
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val c = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!c.pressed) {
+                                            // A real release arrives unconsumed; ACTION_CANCEL arrives consumed.
+                                            released = !c.isConsumed
+                                            c.consume()
+                                            break
+                                        }
+                                        totalPx += c.positionChange().y
+                                        if (abs(totalPx) > slop) travelled = true
+                                        dragPx = totalPx
+                                        c.consume()
+                                        latest.third(DragMath.snap(block.startMinute, totalPx, pxPerMinute, block.durationMinutes).start)
+                                    }
+                                    if (released) {
+                                        val t = DragMath.snap(block.startMinute, totalPx, pxPerMinute, block.durationMinutes)
+                                        when {
+                                            !travelled -> menu = true
+                                            t.start != block.startMinute -> latest.second(t.start, t.end)
+                                        }
+                                    }
+                                } finally {
+                                    dragging = false
+                                    dragPx = 0f
+                                    latest.third(null)
                                 }
-                                val t = DragMath.snap(block.startMinute, dragPx, pxPerMinute, block.durationMinutes)
-                                dragging = false
-                                dragPx = 0f
-                                latest.third(null)
-                                if (last == null || t.start == block.startMinute) menu = true
-                                else latest.second(t.start, t.end)
                             }
                         }
                         .semantics(mergeDescendants = true) {
