@@ -1,5 +1,6 @@
 package app.ironweb.data
 
+import app.ironweb.data.db.BlockEntity
 import app.ironweb.data.db.DayRecordEntity
 import app.ironweb.domain.Block
 import app.ironweb.domain.Category
@@ -140,4 +141,29 @@ class RecordMathTest {
     )
 
     @Test fun maxPerWeekEmptyIsZero() = assertEquals(0, RecordMath.maxPerWeek(emptyList(), MONDAY))
+
+    // --- which blocks a date shows/schedules ---
+    private fun entity(id: Long, start: Int, type: String = "DAILY", archived: Boolean = false) = BlockEntity(
+        id = id, title = "e$id", startMinute = start, endMinute = start + 30, category = "WORK",
+        recurrenceType = type, startDate = "2026-10-01", archived = archived,
+    )
+
+    @Test fun scheduledOnActiveOccurringBlocksSortedByStart() = assertEquals(
+        listOf(2L, 1L),
+        RecordMath.scheduledOn(day, day, listOf(entity(1, 600), entity(2, 300), entity(3, 100, "NONE")), emptySet())
+            .map { it.block.id },
+    )
+
+    @Test fun scheduledOnPastDayKeepsArchivedBlockOnlyWhenCompleted() {
+        val past = d("2026-10-05")
+        val blocks = listOf(entity(1, 600), entity(2, 300, archived = true), entity(3, 400, archived = true))
+        assertEquals(listOf(2L, 1L), RecordMath.scheduledOn(past, day, blocks, setOf(2L)).map { it.block.id })
+        assertEquals(listOf(past, past), RecordMath.scheduledOn(past, day, blocks, setOf(2L)).map { it.date })
+    }
+
+    @Test fun scheduledOnTodayDropsArchivedEvenIfCompleted() = assertEquals(
+        listOf(1L),
+        RecordMath.scheduledOn(day, day, listOf(entity(1, 600), entity(2, 300, archived = true)), setOf(2L))
+            .map { it.block.id },
+    )
 }

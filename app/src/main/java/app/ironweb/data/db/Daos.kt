@@ -16,17 +16,27 @@ interface BlockDao {
     @Query("UPDATE blocks SET archived = 1 WHERE id = :id") suspend fun archive(id: Long)
     @Query("SELECT COUNT(*) FROM completions WHERE blockId = :blockId") suspend fun countCompletions(blockId: Long): Int
     @Query("DELETE FROM blocks WHERE id = :id") suspend fun deleteHard(id: Long)
+    /** Includes archived blocks (needed to show completed history on past days). */
+    @Query("SELECT * FROM blocks ORDER BY startMinute, id") fun observeAll(): Flow<List<BlockEntity>>
+    @Query("SELECT * FROM blocks ORDER BY startMinute, id") suspend fun all(): List<BlockEntity>
 }
 
 @Dao
 interface CompletionDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insert(c: CompletionEntity)
     @Query("DELETE FROM completions WHERE blockId = :blockId AND date = :date") suspend fun delete(blockId: Long, date: String)
+    @Query("DELETE FROM completions WHERE blockId = :blockId AND date >= :from")
+    suspend fun deleteForBlockFrom(blockId: Long, from: String)
     @Query("SELECT * FROM completions WHERE date BETWEEN :from AND :to")
     fun observeBetween(from: String, to: String): Flow<List<CompletionEntity>>
     @Query("SELECT date FROM completions ORDER BY date") suspend fun allDates(): List<String>
     @Query("SELECT COUNT(*) FROM completions") suspend fun countAll(): Int
     @Query("SELECT COUNT(*) FROM completions WHERE date BETWEEN :from AND :to") suspend fun countBetween(from: String, to: String): Int
+    @Query("SELECT date FROM completions") fun observeDates(): Flow<List<String>>
+    @Query("SELECT * FROM completions WHERE date = :date") suspend fun forDate(date: String): List<CompletionEntity>
+    @Query("SELECT * FROM completions WHERE blockId = :blockId AND date >= :from")
+    suspend fun forBlockFrom(blockId: Long, from: String): List<CompletionEntity>
+    @Query("SELECT DISTINCT date FROM completions WHERE date >= :from") suspend fun datesFrom(from: String): List<String>
 }
 
 @Dao
@@ -37,6 +47,10 @@ interface LinkDao {
     @Query("SELECT COUNT(*) FROM links WHERE finishedDate IS NOT NULL") suspend fun countFinished(): Int
     @Query("SELECT COUNT(*) FROM links WHERE finishedDate = :date") suspend fun countFinishedOn(date: String): Int
     @Query("SELECT COUNT(*) FROM links WHERE blockId IN (:ids)") suspend fun countForBlocks(ids: List<Long>): Int
+    @Query("SELECT * FROM links WHERE id = :id") suspend fun get(id: Long): LinkEntity?
+    @Query("SELECT * FROM links ORDER BY blockId, id") fun observeAll(): Flow<List<LinkEntity>>
+    @Query("SELECT * FROM links WHERE blockId = :blockId ORDER BY id") suspend fun forBlockOnce(blockId: Long): List<LinkEntity>
+    @Query("SELECT * FROM links WHERE blockId IN (:ids) ORDER BY id") suspend fun forBlocks(ids: List<Long>): List<LinkEntity>
 }
 
 @Dao
@@ -52,6 +66,17 @@ interface RecordDao {
             "COALESCE((SELECT SUM(bonus) FROM week_records), 0)"
     )
     suspend fun sumAllXp(): Int
+    @Query(
+        "SELECT COALESCE((SELECT SUM(taskXp + questBonus) FROM day_records), 0) + " +
+            "COALESCE((SELECT SUM(bonus) FROM week_records), 0)"
+    )
+    fun observeTotalXp(): Flow<Int>
+    @Query("SELECT * FROM day_records WHERE date BETWEEN :from AND :to ORDER BY date")
+    suspend fun daysBetween(from: String, to: String): List<DayRecordEntity>
+    @Query("SELECT date FROM day_records ORDER BY date") suspend fun allDayDates(): List<String>
+    @Query("SELECT date FROM day_records WHERE date >= :from") suspend fun dayDatesFrom(from: String): List<String>
+    @Query("DELETE FROM day_records WHERE date = :date") suspend fun deleteDay(date: String)
+    @Query("SELECT * FROM week_records ORDER BY weekStart") suspend fun allWeeks(): List<WeekRecordEntity>
 }
 
 @Dao
@@ -65,4 +90,6 @@ interface BadgeDao {
 interface QuestDao {
     @Query("SELECT * FROM quests WHERE date = :date ORDER BY idx") suspend fun forDate(date: String): List<QuestEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(quests: List<QuestEntity>)
+    @Query("SELECT * FROM quests WHERE date BETWEEN :from AND :to ORDER BY date, idx")
+    fun observeBetween(from: String, to: String): Flow<List<QuestEntity>>
 }

@@ -1,8 +1,11 @@
 package app.ironweb.data
 
+import app.ironweb.data.db.BlockEntity
 import app.ironweb.data.db.DayRecordEntity
+import app.ironweb.data.db.toDomain
 import app.ironweb.domain.Category
 import app.ironweb.domain.Occurrence
+import app.ironweb.domain.Occurrences
 import app.ironweb.domain.Quests
 import app.ironweb.domain.Xp
 import java.time.DayOfWeek
@@ -60,4 +63,21 @@ object RecordMath {
     /** Largest number of entries in [dates] (one per completion) falling in a single week. */
     fun maxPerWeek(dates: Collection<LocalDate>, weekStart: DayOfWeek): Int =
         dates.groupingBy { weekStartOf(it, weekStart) }.eachCount().values.maxOrNull() ?: 0
+
+    /**
+     * Occurrences on [date], sorted by start. Active blocks always count; an archived (deleted) block
+     * only shows on a past day where it was completed ([completedIds]), so history stays visible
+     * without resurrecting deleted series on later days.
+     */
+    fun scheduledOn(
+        date: LocalDate,
+        today: LocalDate,
+        blocks: List<BlockEntity>,
+        completedIds: Set<Long>,
+    ): List<Occurrence> = blocks
+        .filter { !it.archived || (date.isBefore(today) && it.id in completedIds) }
+        .map { it.toDomain() }
+        .filter { Occurrences.occursOn(it, date) }
+        .sortedWith(compareBy({ it.startMinute }, { it.id }))
+        .map { Occurrence(it, date) }
 }
