@@ -51,7 +51,8 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val Gutter = 16.dp
+/** Narrow so seven cells are each at least 48dp wide at 360dp. */
+private val Gutter = 10.dp
 
 @Composable
 fun MonthScreen(

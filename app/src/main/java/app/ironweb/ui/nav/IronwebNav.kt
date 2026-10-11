@@ -236,6 +236,7 @@ private fun Placeholder(title: String, padding: PaddingValues) {
  */
 @Composable
 private fun NavLabel(text: String) {
+    // Screen readers still get the full label from this Text (the item's icon has no description of its own).
     val d = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = minOf(d.fontScale, 1.3f))) {
         Text(text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)

@@ -14,7 +14,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -113,9 +117,7 @@ fun WeekContent(
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = 1200.dp).fillMaxSize()) {
-            WeekHeader(state, onPrevious, onNext, onThisWeek)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            WeekGrid(state, onOpenDay, Modifier.weight(1f))
+            WeekGrid(state, onOpenDay, Modifier.weight(1f)) { WeekHeader(state, onPrevious, onNext, onThisWeek) }
         }
     }
 }
@@ -162,37 +164,58 @@ private fun WeekHeader(state: WeekUiState, onPrevious: () -> Unit, onNext: () ->
     }
 }
 
+/** Weekday rules and the today tint, drawn once by the parent row so columns can simply wrap their content. */
+private fun Modifier.columnBackdrop(rule: Color, todayIndex: Int, tint: Color) = drawBehind {
+    val w = size.width / 7
+    if (todayIndex >= 0) drawRect(tint, Offset(w * todayIndex, 0f), Size(w, size.height))
+    for (i in 1..7) drawLine(rule, Offset(w * i - 0.5f, 0f), Offset(w * i - 0.5f, size.height), strokeWidth = 1f)
+}
+
+/**
+ * Everything scrolls vertically (title, average, blocks); only the weekday header row is pinned.
+ * Both rows share one horizontal scroll state when the seven columns do not fit.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun WeekGrid(state: WeekUiState, onOpenDay: (Long) -> Unit, modifier: Modifier) {
+private fun WeekGrid(
+    state: WeekUiState,
+    onOpenDay: (Long) -> Unit,
+    modifier: Modifier,
+    top: @Composable () -> Unit,
+) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val fit = maxWidth / 7 >= MinFitColumnWidth
         val viewport = maxHeight
         val hScroll = rememberScrollState()
-        val vScroll = rememberScrollState()
+        val todayIndex = state.days.indexOfFirst { it.date == state.today }
+        val rule = MaterialTheme.colorScheme.outlineVariant
+        val tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        val rowModifier = if (fit) Modifier.fillMaxWidth() else Modifier.horizontalScroll(hScroll)
+        // Wider columns at large font scales so words are not split across lines.
+        val scrollWidth = ScrollColumnWidth * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
         val colWidth: RowScope.() -> Modifier = {
-            if (fit) Modifier.weight(1f) else Modifier.width(ScrollColumnWidth)
+            if (fit) Modifier.weight(1f) else Modifier.width(scrollWidth)
         }
-        Column(if (fit) Modifier.fillMaxSize() else Modifier.fillMaxHeight().horizontalScroll(hScroll)) {
-            // Headers sit outside the vertical scroll, so they stay put while the blocks scroll.
-            Row(Modifier.height(IntrinsicSize.Max)) {
-                state.days.forEach { day ->
-                    DayHeader(day, state, onOpenDay, colWidth().fillMaxHeight())
+        LazyColumn(Modifier.fillMaxSize()) {
+            item(key = "top") {
+                top()
+                HorizontalDivider(color = rule)
+            }
+            stickyHeader(key = "days") {
+                Column(Modifier.background(MaterialTheme.colorScheme.background)) {
+                    Row(rowModifier.columnBackdrop(rule, todayIndex, tint)) {
+                        state.days.forEach { day -> DayHeader(day, state, onOpenDay, colWidth()) }
+                    }
+                    HorizontalDivider(color = rule)
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Box(Modifier.weight(1f).verticalScroll(vScroll)) {
-                Row(Modifier.heightIn(min = viewport).height(IntrinsicSize.Max)) {
-                    state.days.forEach { day ->
-                        DayColumn(day, state, onOpenDay, colWidth().fillMaxHeight())
-                    }
+            item(key = "blocks") {
+                Row(rowModifier.heightIn(min = viewport / 2).columnBackdrop(rule, todayIndex, tint)) {
+                    state.days.forEach { day -> DayColumn(day, state, onOpenDay, colWidth()) }
                 }
             }
         }
     }
-}
-
-private fun Modifier.columnRule(color: androidx.compose.ui.graphics.Color) = drawBehind {
-    drawLine(color, Offset(size.width - 0.5f, 0f), Offset(size.width - 0.5f, size.height), strokeWidth = 1f)
 }
 
 private fun dayName(date: LocalDate, style: TextStyle) =
@@ -212,8 +235,6 @@ private fun DayHeader(day: WeekDayUi, state: WeekUiState, onOpenDay: (Long) -> U
     }
     Column(
         modifier
-            .columnRule(MaterialTheme.colorScheme.outlineVariant)
-            .background(if (today) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent)
             .clickable(onClickLabel = "Open day") { onOpenDay(day.date.toEpochDay()) }
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(horizontal = 10.dp, vertical = 10.dp)
@@ -270,8 +291,6 @@ private fun DayColumn(day: WeekDayUi, state: WeekUiState, onOpenDay: (Long) -> U
     val today = day.date == state.today
     Column(
         modifier
-            .columnRule(MaterialTheme.colorScheme.outlineVariant)
-            .background(if (today) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent)
             .padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

@@ -21,6 +21,16 @@ import app.ironweb.ui.month.MonthUiState
 import app.ironweb.ui.theme.IronwebTheme
 import app.ironweb.ui.week.WeekContent
 import app.ironweb.ui.week.WeekUiState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.semantics.getOrNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -101,5 +111,46 @@ class WeekMonthTest {
         rule.onNodeWithContentDescription("Wednesday 10 March, today: 0.0 h planned, no blocks").assertIsDisplayed()
         rule.onNodeWithText("Lecture").performClick()
         assertEquals(mon.toEpochDay(), opened)
+    }
+
+    @Test fun monthCellsAreAtLeast48dpWideAt360dp() {
+        val state = MonthUiState.from(YearMonth.of(2027, 3), emptyList(), today, DayOfWeek.MONDAY)
+        rule.setContent {
+            IronwebTheme {
+                androidx.compose.foundation.layout.Box(Modifier.width(360.dp)) {
+                    MonthContent(state, PaddingValues(), {}, {}, {}, {})
+                }
+            }
+        }
+        rule.onNodeWithContentDescription("3 March: no blocks")
+            .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test fun longTitlesWrapFullyAndBusyDayChipsAreReachable() {
+        val mon = LocalDate.of(2027, 3, 8)
+        val long = "Write thesis chapter on load paths in welded joints and review supervisor comments"
+        val items = (1L..12L).map { item(it, if (it == 12L) long else "Block ${'A' + it.toInt()}", 360 + it.toInt() * 30, 380 + it.toInt() * 30, mon) }
+        val days = List(7) { i -> if (i == 0) day(mon, 12, 0, items) else day(mon.plusDays(i.toLong()), 0, 0) }
+        val state = WeekUiState.from(days, today, is24h = true)
+        rule.setContent {
+            IronwebTheme {
+                androidx.compose.foundation.layout.Box(Modifier.size(360.dp, 500.dp)) {
+                    WeekContent(state, PaddingValues(), {}, {}, {}, {})
+                }
+            }
+        }
+        fun reach(node: androidx.compose.ui.test.SemanticsNodeInteraction) {
+            repeat(20) {
+                if (runCatching { node.assertIsDisplayed() }.isSuccess) return
+                rule.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+                    .performTouchInput { swipeUp(startY = bottom - 10f, endY = top + 200f) }
+            }
+            node.assertIsDisplayed()
+        }
+        items.forEach { reach(rule.onNodeWithContentDescription(it.block.title, substring = true)) }
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        rule.onNodeWithText(long, useUnmergedTree = true).also(::reach).fetchSemanticsNode().config
+            .getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        assertTrue("title is clipped", results.isNotEmpty() && results.none { it.hasVisualOverflow })
     }
 }
