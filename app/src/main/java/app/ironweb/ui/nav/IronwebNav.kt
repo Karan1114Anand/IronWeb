@@ -50,6 +50,14 @@ import app.ironweb.ui.editor.EditorViewModel
 import app.ironweb.ui.home.HomeScreen
 import app.ironweb.ui.home.HomeViewModel
 import app.ironweb.ui.ironwebViewModel
+import app.ironweb.ui.month.MonthScreen
+import app.ironweb.ui.month.MonthViewModel
+import app.ironweb.ui.week.WeekScreen
+import app.ironweb.ui.week.WeekViewModel
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import java.time.LocalDate
 
 object Routes {
@@ -105,7 +113,7 @@ fun IronwebNav(nav: NavHostController = rememberNavController()) {
                                     selected = current == t.route,
                                     onClick = { go(t.route) },
                                     icon = { Icon(t.icon, contentDescription = null) },
-                                    label = { Text(t.label) },
+                                    label = { NavLabel(t.label) },
                                     colors = NavigationBarItemDefaults.colors(
                                         indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
                                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -125,7 +133,7 @@ fun IronwebNav(nav: NavHostController = rememberNavController()) {
                             selected = current == t.route,
                             onClick = { go(t.route) },
                             icon = { Icon(t.icon, contentDescription = null) },
-                            label = { Text(t.label) },
+                            label = { NavLabel(t.label) },
                             colors = NavigationRailItemDefaults.colors(
                                 indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -172,8 +180,14 @@ private fun RouteGraph(nav: NavHostController, padding: PaddingValues) {
                 onOpenDay = { day -> nav.navigate(Routes.day(day)) },
             )
         }
-        composable(Routes.WEEK) { Placeholder("Week", padding) }
-        composable(Routes.MONTH) { Placeholder("Month", padding) }
+        composable(Routes.WEEK) {
+            val vm = ironwebViewModel { WeekViewModel(it.repository, it.settingsStore.settings) }
+            WeekScreen(vm = vm, contentPadding = padding, onOpenDay = { day -> nav.navigate(Routes.day(day)) })
+        }
+        composable(Routes.MONTH) {
+            val vm = ironwebViewModel { MonthViewModel(it.repository, it.settingsStore.settings) }
+            MonthScreen(vm = vm, contentPadding = padding, onOpenDay = { day -> nav.navigate(Routes.day(day)) })
+        }
         composable(Routes.PROGRESS) { Placeholder("Progress", padding) }
         composable(Routes.SETTINGS) { Placeholder("Settings", padding) }
         composable(Routes.DAY, listOf(navArgument("epochDay") { type = NavType.LongType })) { entry ->
@@ -213,5 +227,17 @@ private fun Placeholder(title: String, padding: PaddingValues) {
         contentAlignment = Alignment.Center,
     ) {
         Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * Nav labels stay on one line and never break inside a word: the label font scale is capped at 1.3x
+ * (the icon + label pair has a fixed 64 to 80dp slot), and anything longer is ellipsized whole.
+ */
+@Composable
+private fun NavLabel(text: String) {
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = minOf(d.fontScale, 1.3f))) {
+        Text(text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }
