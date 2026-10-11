@@ -44,6 +44,11 @@ object IronIcons {
     val Trash by lazy {
         line("trash", "M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l1 13.5h9l1-13.5M10 10.5v6M14 10.5v6")
     }
+    val Back by lazy { line("back", "M19 12H5.5M11 6l-6 6l6 6") }
+    val ChevronLeft by lazy { line("chevron_left", "M14.5 6l-6 6l6 6") }
+    val ChevronRight by lazy { line("chevron_right", "M9.5 6l6 6l-6 6") }
+    val Close by lazy { line("close", "M6 6l12 12M18 6L6 18") }
+    val Earlier by lazy { line("earlier", "M6 14.5l6-6l6 6M6 19.5h12") }
 
     // Navigation
     val Today by lazy {

@@ -26,7 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -36,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.ironweb.data.BlockItem
@@ -77,20 +80,7 @@ fun Plate(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .heightIn(min = 72.dp)
-                .drawBehind {
-                    val w = EdgeWidth.toPx()
-                    drawRect(categoryColor, size = Size(w, size.height))
-                    if (temper > 0f) {
-                        drawRect(
-                            Brush.verticalGradient(
-                                listOf(Temper.Straw, Temper.Bronze, Temper.Violet, Temper.Blue),
-                                startY = 0f,
-                                endY = size.height,
-                            ),
-                            size = Size(w, size.height * temper),
-                        )
-                    }
-                },
+                .temperEdge(categoryColor, temper),
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -164,20 +154,50 @@ fun Plate(
     }
 }
 
-/** 48dp touch target around a 26dp chamfered box; the check stroke draws itself as [progress] goes 0..1. */
+/** The plate's left edge: category color, tempered straw to blue (top to bottom) as [temper] goes 0..1. */
+internal fun Modifier.temperEdge(categoryColor: Color, temper: Float): Modifier = drawBehind {
+    val w = EdgeWidth.toPx()
+    drawRect(categoryColor, size = Size(w, size.height))
+    if (temper > 0f) {
+        drawRect(
+            Brush.verticalGradient(
+                listOf(Temper.Straw, Temper.Bronze, Temper.Violet, Temper.Blue),
+                startY = 0f,
+                endY = size.height,
+            ),
+            size = Size(w, size.height * temper),
+        )
+    }
+}
+
+internal val PlateEdgeWidth = EdgeWidth
+
+/**
+ * 48dp+ touch target around a 26dp chamfered box; the check stroke draws itself as [progress] goes 0..1.
+ * When disabled the box is dashed and [disabledReason] is appended to the spoken label.
+ */
 @Composable
-private fun CheckControl(checked: Boolean, progress: Float, label: String, onToggle: () -> Unit) {
-    val outline = MaterialTheme.colorScheme.outline
+internal fun CheckControl(
+    checked: Boolean,
+    progress: Float,
+    label: String,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    disabledReason: String? = null,
+    touchSize: Dp = 56.dp,
+) {
+    val outline = if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant
     val fill = MaterialTheme.colorScheme.primary
     val onFill = MaterialTheme.colorScheme.onPrimary
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
+        modifier = modifier
             .padding(end = 4.dp)
-            .size(56.dp)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
+            .size(touchSize)
+            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = { onToggle() })
             .semantics {
-                contentDescription = "Mark $label done"
+                contentDescription = if (enabled || disabledReason == null) "Mark $label done" else "Mark $label done. $disabledReason"
                 stateDescription = if (checked) "Done" else "Not done"
             },
     ) {
@@ -188,7 +208,15 @@ private fun CheckControl(checked: Boolean, progress: Float, label: String, onTog
                 moveTo(0f, 0f); lineTo(s - cut, 0f); lineTo(s, cut); lineTo(s, s); lineTo(0f, s); close()
             }
             if (progress > 0f) drawPath(box, fill.copy(alpha = progress))
-            drawPath(box, if (progress > 0f) fill else outline, style = Stroke(1.75.dp.toPx(), join = StrokeJoin.Round))
+            drawPath(
+                box,
+                if (progress > 0f) fill else outline,
+                style = Stroke(
+                    1.75.dp.toPx(),
+                    join = StrokeJoin.Round,
+                    pathEffect = if (enabled) null else PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
+                ),
+            )
             if (progress > 0f) {
                 val check = Path().apply {
                     moveTo(s * 0.24f, s * 0.53f); lineTo(s * 0.43f, s * 0.71f); lineTo(s * 0.77f, s * 0.33f)
