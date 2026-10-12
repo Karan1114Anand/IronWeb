@@ -62,6 +62,7 @@ fun HomeScreen(
     onAddBlock: (epochDay: Long) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
     onOpenDay: (epochDay: Long) -> Unit = {},
+    onOpenLinks: (blockId: Long, epochDay: Long) -> Unit = { _, _ -> },
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.onOpened() }
@@ -76,6 +77,7 @@ fun HomeScreen(
         onOpen = { onOpenBlock(it.block.id, state.date.toEpochDay()) },
         onAdd = { onAddBlock(state.date.toEpochDay()) },
         onOpenDay = { onOpenDay(state.date.toEpochDay()) },
+        onOpenLinks = { onOpenLinks(it.block.id, state.date.toEpochDay()) },
     )
 }
 
@@ -88,6 +90,7 @@ fun HomeContent(
     onOpen: (BlockItem) -> Unit,
     onAdd: () -> Unit,
     onOpenDay: () -> Unit = {},
+    onOpenLinks: (BlockItem) -> Unit = {},
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -103,7 +106,7 @@ fun HomeContent(
                 return@LazyColumn
             }
             if (state.quests.isNotEmpty()) item(key = "quests") { QuestList(state.quests) }
-            item(key = "next") { NextSection(state, onToggle, onOpen) }
+            item(key = "next") { NextSection(state, onToggle, onOpen, onOpenLinks) }
             item(key = "dayHeading") {
                 SectionHeading(
                     "Today's blocks",
@@ -117,6 +120,7 @@ fun HomeContent(
                     is24h = state.is24h,
                     onToggle = { onToggle(item) },
                     onClick = { onOpen(item) },
+                    onOpenLinks = { onOpenLinks(item) },
                     modifier = Modifier.padding(horizontal = Gutter, vertical = 5.dp),
                 )
             }
@@ -294,7 +298,12 @@ private fun QuestRow(q: QuestState) {
 }
 
 @Composable
-private fun NextSection(state: HomeState, onToggle: (BlockItem) -> Unit, onOpen: (BlockItem) -> Unit) {
+private fun NextSection(
+    state: HomeState,
+    onToggle: (BlockItem) -> Unit,
+    onOpen: (BlockItem) -> Unit,
+    onOpenLinks: (BlockItem) -> Unit,
+) {
     val next = state.nextUp
     Column(Modifier.padding(top = 24.dp)) {
         SectionHeading(
@@ -315,6 +324,7 @@ private fun NextSection(state: HomeState, onToggle: (BlockItem) -> Unit, onOpen:
                 is24h = state.is24h,
                 onToggle = { onToggle(next.item) },
                 onClick = { onOpen(next.item) },
+                onOpenLinks = { onOpenLinks(next.item) },
                 modifier = Modifier.padding(horizontal = Gutter),
             )
         }

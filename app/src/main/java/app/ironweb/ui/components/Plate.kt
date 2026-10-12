@@ -62,6 +62,7 @@ fun Plate(
     onToggle: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenLinks: (() -> Unit)? = null,
 ) {
     val b = block.block
     val done = block.completed
@@ -127,23 +128,9 @@ fun Plate(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (block.links.isNotEmpty()) {
-                        Spacer(Modifier.width(10.dp))
-                        Icon(
-                            IronIcons.Link,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Spacer(Modifier.width(3.dp))
-                        Text(
-                            block.links.size.toString(),
-                            style = NumeralStyle.copy(fontSize = 12.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
             }
+            if (block.links.isNotEmpty()) LinkCountChip(block.links.size, b.title, onOpenLinks)
             CheckControl(
                 checked = done,
                 progress = temper,
@@ -151,6 +138,26 @@ fun Plate(
                 onToggle = onToggle,
             )
         }
+    }
+}
+
+/** Link icon over the count; a 48dp button opening the block's links when [onOpen] is set. */
+@Composable
+private fun LinkCountChip(count: Int, title: String, onOpen: (() -> Unit)?) {
+    val label = if (count == 1) "1 link" else "$count links"
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .size(48.dp, 56.dp)
+            .then(
+                if (onOpen != null) Modifier.clickable(role = Role.Button, onClickLabel = "Open links", onClick = onOpen)
+                else Modifier,
+            )
+            .semantics(mergeDescendants = true) { contentDescription = if (onOpen != null) "$label of $title" else label },
+    ) {
+        Icon(IronIcons.Link, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Text(count.toString(), style = NumeralStyle.copy(fontSize = 12.sp, lineHeight = 14.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

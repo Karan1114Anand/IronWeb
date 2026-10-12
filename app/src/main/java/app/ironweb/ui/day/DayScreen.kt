@@ -99,6 +99,7 @@ fun DayScreen(
     onOpenEditor: (blockId: Long, epochDay: Long, startMinute: Int?) -> Unit,
     onBack: (() -> Unit)?,
     contentPadding: PaddingValues = PaddingValues(),
+    onOpenLinks: (blockId: Long, epochDay: Long) -> Unit = { _, _ -> },
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val view = LocalView.current
@@ -150,6 +151,7 @@ fun DayScreen(
                 onDuplicate = vm::duplicate,
                 onDelete = { deleteId = it },
                 onReschedule = { rescheduleId = it },
+                onOpenLinks = { onOpenLinks(it, state.date.toEpochDay()) },
                 onPrev = vm::previousDay,
                 onNext = vm::nextDay,
                 onToday = { vm.goTo(state.today) },
@@ -231,6 +233,7 @@ private fun DayPane(
     onDuplicate: (Long) -> Unit,
     onDelete: (Long) -> Unit,
     onReschedule: (Long) -> Unit,
+    onOpenLinks: (Long) -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onToday: () -> Unit,
@@ -263,6 +266,7 @@ private fun DayPane(
             onDuplicate = onDuplicate,
             onDelete = onDelete,
             onReschedule = onReschedule,
+            onOpenLinks = onOpenLinks,
             onAddAt = { onAdd(it) },
             scrollState = scroll,
             haptics = state.haptics,

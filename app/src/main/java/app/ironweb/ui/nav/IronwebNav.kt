@@ -50,6 +50,10 @@ import app.ironweb.ui.editor.EditorViewModel
 import app.ironweb.ui.home.HomeScreen
 import app.ironweb.ui.home.HomeViewModel
 import app.ironweb.ui.ironwebViewModel
+import app.ironweb.ui.links.LinksScreen
+import app.ironweb.ui.links.LinksViewModel
+import app.ironweb.ui.links.PlayerViewModel
+import app.ironweb.ui.links.VideoPlayerRoute
 import app.ironweb.ui.month.MonthScreen
 import app.ironweb.ui.month.MonthViewModel
 import app.ironweb.ui.week.WeekScreen
@@ -68,6 +72,8 @@ object Routes {
     const val SETTINGS = "settings"
     const val DAY = "day/{epochDay}"
     const val EDITOR = "editor/{blockId}?date={epochDay}&start={start}"
+    const val LINKS = "links/{blockId}/{epochDay}"
+    const val PLAYER = "player/{linkId}"
 
     fun day(epochDay: Long) = "day/$epochDay"
 
@@ -75,7 +81,10 @@ object Routes {
     fun editor(blockId: Long, epochDay: Long, startMinute: Int? = null) =
         "editor/$blockId?date=$epochDay" + (startMinute?.let { "&start=$it" } ?: "")
 
-    fun hidesBars(route: String?) = route?.startsWith("editor/") == true
+    fun links(blockId: Long, epochDay: Long) = "links/$blockId/$epochDay"
+    fun player(linkId: Long) = "player/$linkId"
+
+    fun hidesBars(route: String?) = route?.startsWith("editor/") == true || route?.startsWith("player/") == true
 }
 
 private data class TopLevel(val route: String, val label: String, val icon: ImageVector)
@@ -178,6 +187,7 @@ private fun RouteGraph(nav: NavHostController, padding: PaddingValues) {
                 onOpenBlock = { id, day -> nav.navigate(Routes.editor(id, day)) },
                 onAddBlock = { day -> nav.navigate(Routes.editor(0, day)) },
                 onOpenDay = { day -> nav.navigate(Routes.day(day)) },
+                onOpenLinks = { id, day -> nav.navigate(Routes.links(id, day)) },
             )
         }
         composable(Routes.WEEK) {
@@ -198,7 +208,28 @@ private fun RouteGraph(nav: NavHostController, padding: PaddingValues) {
                 contentPadding = padding,
                 onBack = { nav.popBackStack() },
                 onOpenEditor = { id, epochDay, start -> nav.navigate(Routes.editor(id, epochDay, start)) },
+                onOpenLinks = { id, epochDay -> nav.navigate(Routes.links(id, epochDay)) },
             )
+        }
+        composable(
+            Routes.LINKS,
+            listOf(navArgument("blockId") { type = NavType.LongType }, navArgument("epochDay") { type = NavType.LongType }),
+        ) { entry ->
+            val id = entry.arguments?.getLong("blockId") ?: 0L
+            val day = entry.arguments?.getLong("epochDay") ?: LocalDate.now().toEpochDay()
+            val vm = ironwebViewModel { LinksViewModel(it.repository, id) }
+            LinksScreen(
+                vm = vm,
+                contentPadding = padding,
+                onBack = { nav.popBackStack() },
+                onPlay = { linkId -> nav.navigate(Routes.player(linkId)) },
+                onEditBlock = { nav.navigate(Routes.editor(id, day)) },
+            )
+        }
+        composable(Routes.PLAYER, listOf(navArgument("linkId") { type = NavType.LongType })) { entry ->
+            val linkId = entry.arguments?.getLong("linkId") ?: 0L
+            val vm = ironwebViewModel { PlayerViewModel(it.repository, linkId) }
+            VideoPlayerRoute(vm = vm, contentPadding = padding, onBack = { nav.popBackStack() })
         }
         composable(
             Routes.EDITOR,

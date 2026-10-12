@@ -67,6 +67,7 @@ import app.ironweb.ui.TimeFormat
 import app.ironweb.ui.components.DatePickDialog
 import app.ironweb.ui.components.IronIcons
 import app.ironweb.ui.components.TimePickDialog
+import app.ironweb.ui.links.LinkPreviewLine
 import app.ironweb.ui.components.categoryName
 import app.ironweb.ui.theme.NumeralStyle
 import app.ironweb.ui.theme.PlateShape
@@ -475,6 +476,7 @@ private fun LinkEditorRow(link: LinkRow, number: Int, onChange: (LinkRow) -> Uni
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth(),
             )
+            LinkPreviewLine(link.url)
             OutlinedTextField(
                 value = link.title,
                 onValueChange = { onChange(link.copy(title = it)) },

@@ -119,6 +119,7 @@ fun Timeline(
     onDuplicate: (Long) -> Unit = {},
     onDelete: (Long) -> Unit = {},
     onReschedule: (Long) -> Unit = {},
+    onOpenLinks: (Long) -> Unit = {},
     onAddAt: (minute: Int) -> Unit = {},
     scrollState: ScrollState = rememberScrollState(),
     contentPadding: PaddingValues = PaddingValues(),
@@ -166,6 +167,7 @@ fun Timeline(
                         onDuplicate = { onDuplicate(b.id) },
                         onDelete = { onDelete(b.id) },
                         onReschedule = { onReschedule(b.id) },
+                        onOpenLinks = { onOpenLinks(b.id) },
                     )
                 }
             }
@@ -296,6 +298,7 @@ private fun TimelinePlate(
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
     onReschedule: () -> Unit,
+    onOpenLinks: () -> Unit,
 ) {
     val b = item.block
     val done = item.completed
@@ -430,6 +433,7 @@ private fun TimelinePlate(
                                     true
                                 },
                                 CustomAccessibilityAction("Duplicate") { onDuplicate(); true },
+                                *(if (item.links.isNotEmpty()) arrayOf(CustomAccessibilityAction("Open links") { onOpenLinks(); true }) else emptyArray()),
                                 CustomAccessibilityAction("Delete") { onDelete(); true },
                             )
                         }
@@ -506,6 +510,9 @@ private fun TimelinePlate(
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             MenuRow("Edit", IronIcons.Edit) { menu = false; onOpen() }
+            if (item.links.isNotEmpty()) {
+                MenuRow(if (item.links.size == 1) "Open link" else "Open ${item.links.size} links", IronIcons.Link) { menu = false; onOpenLinks() }
+            }
             MenuRow("Change time", IronIcons.Clock) { menu = false; onReschedule() }
             MenuRow("Duplicate", IronIcons.Copy) { menu = false; onDuplicate() }
             MenuRow("Delete", IronIcons.Trash) { menu = false; onDelete() }
