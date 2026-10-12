@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import app.ironweb.AppContainer
 import app.ironweb.IronwebApp
 import app.ironweb.R
+import app.ironweb.data.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -33,8 +34,10 @@ object Workers {
         return Duration.between(now, at)
     }
 
-    suspend fun enqueueDaily(context: Context, container: AppContainer) {
-        val s = container.settingsStore.settings.first()
+    suspend fun enqueueDaily(context: Context, container: AppContainer) =
+        enqueueDaily(context, container.settingsStore.settings.first())
+
+    fun enqueueDaily(context: Context, s: Settings) {
         val wm = WorkManager.getInstance(context)
         val now = LocalDateTime.now()
         wm.enqueueUniqueWork(

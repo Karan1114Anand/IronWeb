@@ -1,6 +1,7 @@
 package app.ironweb
 
 import android.app.Application
+import app.ironweb.widget.WidgetUpdater
 import app.ironweb.work.Channels
 import app.ironweb.work.Workers
 
@@ -14,5 +15,6 @@ class IronwebApp : Application() {
         container.installBackgroundWork()
         Workers.enqueueAll(this, container)
         container.reminderRescheduler.rescheduleAll()
+        WidgetUpdater.schedulePeriodic(this)
     }
 }

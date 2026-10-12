@@ -63,6 +63,12 @@ class ReminderScheduler(
             am.cancel(pending(id, epoch, ""))
         }
         prefs.edit().putStringSet(KEY, wanted).apply()
+        // Settings changed the summary / streak-check minute: re-arm those daily jobs.
+        val daily = "${s.summaryMinute}/${s.streakCheckMinute}"
+        if (prefs.getString(DAILY_KEY, null) != daily) {
+            Workers.enqueueDaily(ctx, s)
+            prefs.edit().putString(DAILY_KEY, daily).apply()
+        }
     }
 
     private fun pending(blockId: Long, epochDay: Long, title: String): PendingIntent {
@@ -77,6 +83,7 @@ class ReminderScheduler(
 
     companion object {
         private const val KEY = "scheduled"
+        private const val DAILY_KEY = "daily_minutes"
         const val EXTRA_BLOCK = "blockId"
         const val EXTRA_EPOCH = "epochDay"
         const val EXTRA_TITLE = "title"
