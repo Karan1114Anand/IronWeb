@@ -245,10 +245,13 @@ fun VideoPlayerScreen(
                 }
             }
             ProgressNoteField(link.id, link.progressNote, onNoteChange)
-            TextButton(onClick = onOpenInYouTube, modifier = Modifier.heightIn(min = 48.dp)) {
-                Icon(IronIcons.External, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Open in YouTube")
+            // The failure placeholder already offers "Open in YouTube".
+            if (failure == null) {
+                TextButton(onClick = onOpenInYouTube, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(IronIcons.External, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Open in YouTube")
+                }
             }
         }
     }

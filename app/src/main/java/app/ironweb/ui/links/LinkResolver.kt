@@ -25,6 +25,7 @@ object LinkResolver {
     const val BLANK = "Enter a link"
     const val TOO_LONG = "That link is too long"
     const val BAD_HOST = "That link has no valid web address"
+    const val BAD_CHAR = "That link has an invalid character"
 
     private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
     private val PORT_AFTER_HOST = Regex("^\\d{1,5}(?:[/?#].*)?$", RegexOption.DOT_MATCHES_ALL)
@@ -34,10 +35,14 @@ object LinkResolver {
         if (text.isEmpty()) return ResolvedLink.Invalid(BLANK)
         if (text.length > MAX_LENGTH) return ResolvedLink.Invalid(TOO_LONG)
         if (text.any { it.code < 0x20 || it.code == 0x7F }) return ResolvedLink.Invalid(BAD_SCHEME)
+        // Browsers treat '\' like '/', Android's Uri does not: the shown domain and the opened host could
+        // disagree (e.g. "https://youtube.com\@evil.com"). No legitimate link needs one.
+        if ('\\' in text) return ResolvedLink.Invalid(BAD_CHAR)
 
         val url = normalizeScheme(text) ?: return ResolvedLink.Invalid(BAD_SCHEME)
         val afterScheme = url.substringAfter("://")
-        val authority = afterScheme.takeWhile { it != '/' && it != '?' && it != '#' && it != '\\' }
+        // Same delimiters as android.net.Uri, so the displayed domain is the host the intent goes to.
+        val authority = afterScheme.takeWhile { it != '/' && it != '?' && it != '#' }
         if ('@' in authority) return ResolvedLink.Invalid(USERINFO)
         val host = hostOf(authority) ?: return ResolvedLink.Invalid(BAD_HOST)
 

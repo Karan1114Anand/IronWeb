@@ -73,4 +73,31 @@ class LinkResolverTest {
     @Test fun emptyHostRejected() { assertInvalid("https:///path"); assertInvalid("https://") }
     @Test fun tooLongRejected() = assertInvalid("https://example.com/" + "a".repeat(2049))
     @Test fun justUnderLimitAccepted() { web("https://example.com/" + "a".repeat(2000)) }
+    // ---- Backslash / authority confusion (Android's Uri ends the authority only at / ? #)
+    @Test fun backslashUserinfoTrickRejected() {
+        assertInvalid("https://youtube.com\\@evil.com/x")
+        assertInvalid("https://evil.com\\@youtube.com/watch?v=$id")
+    }
+    @Test fun backslashInPathRejected() = assertInvalid("https://example.com/a\\b")
+    @Test fun backslashReason() =
+        assertEquals(ResolvedLink.Invalid(LinkResolver.BAD_CHAR), LinkResolver.resolve("https://example.com/a\\b"))
+
+    /** Host as Android's Uri sees it: authority up to the first / ? #, userinfo before the last '@', port stripped. */
+    private fun androidStyleHost(url: String): String {
+        val authority = url.substringAfter("://").takeWhile { it != '/' && it != '?' && it != '#' }
+        return authority.substringAfterLast('@').substringBefore(':').lowercase().removePrefix("www.")
+    }
+
+    @Test fun displayedDomainMatchesAndroidStyleHost() {
+        val table = listOf(
+            "example.com/page", "https://www.example.com/x", "HTTPS://Example.com/Path", "http://example.com:8080/a?b=c#d",
+            "https://youtube.com.evil.com/watch?v=$id", "https://notyoutube.com/", "https://xn--mnchen-3ya.de/",
+            "example.com:8443", "https://sub.domain.example.org?q=1", "https://example.com#frag",
+            "https://youtube.com\\@evil.com/x", "https://evil.com\\@youtube.com/watch?v=$id", "https://a@b.com", "example.com@evil.com",
+        )
+        for (raw in table) {
+            val r = LinkResolver.resolve(raw)
+            if (r is ResolvedLink.Web) assertEquals("domain for <$raw>", androidStyleHost(r.url), r.domain)
+        }
+    }
 }
