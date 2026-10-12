@@ -22,6 +22,10 @@ object LinkLabels {
         is ResolvedLink.Invalid -> rawUrl.trim().let { if (it.length > 60) it.take(59) + "…" else it }
     }
 
+    /** The second line of an unusable link's card (its first line already says it can't be opened). */
+    fun invalidDetail(r: ResolvedLink.Invalid): String =
+        if (r.reason == LinkResolver.BAD_SCHEME) "Only http and https links can be opened." else r.reason
+
     /** "2:05", "59:59", "1:02:03". Negative values read as 0:00. */
     fun playback(seconds: Int): String {
         val s = seconds.coerceAtLeast(0)

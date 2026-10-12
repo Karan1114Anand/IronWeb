@@ -28,7 +28,13 @@ object DebugHooks {
             val run = repo.saveBlock(block("Morning run", 7 * 60, 7 * 60 + 45, Category.HEALTH, Recurrence(RecurrenceType.WEEKDAYS, weekAgo)), emptyList())
             val algebra = repo.saveBlock(
                 block("Linear algebra lecture 7", 9 * 60, 10 * 60 + 30, Category.STUDY, Recurrence(RecurrenceType.WEEKDAYS, weekAgo)),
-                listOf(LinkDraft(url = "https://www.youtube.com/watch?v=ZK3O402wf1c", title = "Lecture 7")),
+                listOf(
+                    LinkDraft(url = "https://www.youtube.com/watch?v=ZK3O402wf1c", title = "Lecture 7"),
+                    LinkDraft(url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+                    LinkDraft(url = "https://youtu.be/xxxxxxxxxx0", title = "Removed video"),
+                    LinkDraft(url = "khanacademy.org/math/linear-algebra"),
+                    LinkDraft(url = "javascript:alert(1)", title = "Imported link"),
+                ),
             )
             repo.saveBlock(block("Reply to supervisor", 10 * 60 + 15, 10 * 60 + 45, Category.WORK, Recurrence.once(today)), emptyList())
             repo.saveBlock(

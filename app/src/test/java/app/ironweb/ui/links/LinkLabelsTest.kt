@@ -19,6 +19,10 @@ class LinkLabelsTest {
         assertEquals("javascript:alert(1)", LinkLabels.source("javascript:alert(1)", bad))
         assertEquals(60, LinkLabels.source("a".repeat(100), bad).length)
     }
+    @Test fun invalidDetail() {
+        assertEquals("Only http and https links can be opened.", LinkLabels.invalidDetail(bad as ResolvedLink.Invalid))
+        assertEquals(LinkResolver.USERINFO, LinkLabels.invalidDetail(LinkResolver.resolve("https://a:b@x.com") as ResolvedLink.Invalid))
+    }
     @Test fun playbackFormats() {
         assertEquals("0:00", LinkLabels.playback(0))
         assertEquals("0:00", LinkLabels.playback(-3))

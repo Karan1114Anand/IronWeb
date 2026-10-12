@@ -154,6 +154,7 @@ fun VideoPlayerScreen(
     val throttle = remember(link.id) { VideoProgressThrottle { p, d -> progress(p, d) } }
     // The start position is fixed when the screen opens; later progress writes must not restart the video.
     val startAt = remember(link.id) { if (link.lastPositionSec > 0) link.lastPositionSec else ref.startSeconds }
+    val resumed = remember(link.id) { link.lastPositionSec > 0 }
     var failure by remember(link.id) { mutableStateOf<PlaceholderReason?>(null) }
     var attempt by remember(link.id) { mutableIntStateOf(0) }
     var ready by remember(link.id, attempt) { mutableStateOf(false) }
@@ -237,7 +238,7 @@ fun VideoPlayerScreen(
                 }
                 if (startAt > 0) {
                     Text(
-                        (if (startAt == link.lastPositionSec) "Resumed at " else "Starts at ") + LinkLabels.playback(startAt),
+                        (if (resumed) "Resumed at " else "Starts at ") + LinkLabels.playback(startAt),
                         style = NumeralStyle.copy(fontSize = 13.sp, lineHeight = 18.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -114,8 +114,11 @@ fun LinkCard(
                             )
                         }
                     }
-                    Text(
-                        LinkLabels.source(link.url, resolved),
+                    val title = LinkLabels.title(link.title, resolved)
+                    val source = LinkLabels.source(link.url, resolved)
+                    // A web link without its own title already shows the domain as the title.
+                    if (source != title) Text(
+                        source,
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                         maxLines = 1,
@@ -137,7 +140,7 @@ fun LinkCard(
             when (resolved) {
                 is ResolvedLink.Invalid -> {
                     Text(LinkLabels.UNUSABLE, style = MaterialTheme.typography.bodyMedium, color = colors.error)
-                    Text(resolved.reason, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(LinkLabels.invalidDetail(resolved), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     TextButton(onClick = onRemove, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(IronIcons.Trash, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -184,7 +187,7 @@ fun LinkCard(
 private fun KindTile(resolved: ResolvedLink) {
     val colors = MaterialTheme.colorScheme
     val (icon: ImageVector, tint, bg) = when (resolved) {
-        is ResolvedLink.YouTube -> Triple(IronIcons.Play, colors.onPrimary, colors.primary)
+        is ResolvedLink.YouTube -> Triple(IronIcons.Play, colors.primary, colors.primary.copy(alpha = 0.14f))
         is ResolvedLink.Web -> Triple(IronIcons.Link, colors.onSurface, colors.surfaceVariant)
         is ResolvedLink.Invalid -> Triple(IronIcons.Warning, colors.error, colors.errorContainer.copy(alpha = 0.5f))
     }
