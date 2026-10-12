@@ -2,6 +2,12 @@ package app.ironweb.ui
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsOn
@@ -137,5 +143,36 @@ class SettingsUiTest {
         }
         rule.onNodeWithText("Not a valid Ironweb backup: malformed JSON").assertExists()
         rule.onNodeWithText("Your data is unchanged.").assertExists()
+    }
+
+    @Test fun multiplierSemanticSetProgressCommitsTheNewValue() {
+        val committed = mutableListOf<Pair<Category, Double>>()
+        show(actions = SettingsActions(onMultiplier = { c, v -> committed += c to v }))
+        rule.onNodeWithTag("mult-STUDY").performScrollTo()
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(1.2f) }
+        rule.waitForIdle()
+        assertEquals(listOf(Category.STUDY to 1.2), committed)
+        rule.onNodeWithTag("mult-STUDY")
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(1.7f) }
+        rule.waitForIdle()
+        assertEquals(Category.STUDY to 1.7, committed.last())
+    }
+
+    @Test fun bonusSemanticSetProgressCommitsTheNewValue() {
+        val committed = mutableListOf<Int>()
+        show(actions = SettingsActions(onWeeklyBonusMax = { committed += it }))
+        rule.onNodeWithTag("bonus").performScrollTo()
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(90f) }
+        rule.waitForIdle()
+        assertEquals(listOf(90), committed)
+    }
+
+    @Test fun multiplierKeyboardStepCommitsTheNewValue() {
+        val committed = mutableListOf<Double>()
+        show(actions = SettingsActions(onMultiplier = { _, v -> committed += v }))
+        rule.onNodeWithTag("mult-STUDY").performScrollTo().requestFocus()
+        rule.onNodeWithTag("mult-STUDY").performKeyInput { pressKey(Key.DirectionRight) }
+        rule.waitForIdle()
+        assertEquals(listOf(1.1), committed)
     }
 }

@@ -412,7 +412,7 @@ private fun MultiplierRow(category: Category, value: Double, onCommit: (Double) 
         Slider(
             value = drag,
             onValueChange = { drag = SettingsMath.multiplier(it.toDouble()).toFloat() },
-            onValueChangeFinished = { onCommit(shown) },
+            onValueChangeFinished = { onCommit(SettingsMath.multiplier(drag.toDouble())) }, // live state: semantic/keyboard changes finish before recomposition
             valueRange = SettingsMath.MULTIPLIER_MIN.toFloat()..SettingsMath.MULTIPLIER_MAX.toFloat(),
             steps = 14,
             interactionSource = interaction,
@@ -439,7 +439,7 @@ private fun BonusRow(value: Int, onCommit: (Int) -> Unit) {
         Slider(
             value = drag,
             onValueChange = { drag = it },
-            onValueChangeFinished = { onCommit(shown) },
+            onValueChangeFinished = { onCommit(SettingsMath.weeklyBonus(drag)) },
             valueRange = 0f..SettingsMath.BONUS_MAX.toFloat(),
             interactionSource = interaction,
             thumb = { SliderDefaults.Thumb(interaction, thumbSize = DpSize(8.dp, 48.dp)) },
