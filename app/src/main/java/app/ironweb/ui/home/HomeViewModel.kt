@@ -38,6 +38,7 @@ data class HomeState(
     val items: List<BlockItem>,
     val is24h: Boolean,
     val haptics: Boolean,
+    val sound: Boolean = false,
     val loading: Boolean = false,
 ) {
     val next: BlockItem? get() = nextUp?.item
@@ -87,6 +88,7 @@ class HomeViewModel(
                     items = d.items.sortedWith(compareBy({ it.block.startMinute }, { it.block.endMinute })),
                     is24h = s.use24h,
                     haptics = s.haptics,
+                    sound = s.sound,
                 )
             }
         }

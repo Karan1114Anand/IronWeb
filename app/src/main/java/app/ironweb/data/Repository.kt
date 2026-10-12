@@ -63,6 +63,10 @@ data class Totals(
     val streak: Int,
     val weekAverage: Double,
     val badges: Set<BadgeKey>,
+    /** Longest run of consecutive completed days ever. */
+    val bestStreak: Int = 0,
+    /** Date each earned badge unlocked. */
+    val badgeDates: Map<BadgeKey, LocalDate> = emptyMap(),
 )
 
 /**
@@ -130,10 +134,13 @@ class Repository(
             badgeDao.observeAll(),
             observeRange(weekStart, today),
         ) { xp, dates, badges, week ->
+            val done = dates.map(LocalDate::parse).toSet()
             Totals(
                 totalXp = xp,
                 level = Levels.info(xp),
-                streak = Streak.current(dates.map(LocalDate::parse).toSet(), clock()),
+                streak = Streak.current(done, clock()),
+                bestStreak = Streak.longest(done),
+                badgeDates = badges.mapNotNull { b -> badgeKey(b.key)?.let { it to LocalDate.parse(b.unlockedDate) } }.toMap(),
                 weekAverage = Xp.weeklyAverage(week.map { it.progress }),
                 badges = badges.mapNotNull { b -> badgeKey(b.key) }.toSet(),
             )

@@ -460,4 +460,12 @@ class RepositoryTest {
         assertEquals(75, totalXp())
         assertEquals(before + 1, changes)
     }
+
+    @Test fun totalsExposeBestStreakAndBadgeDates() = runTest {
+        val id = repo.saveBlock(block(from = "2026-10-01"), emptyList())
+        listOf("2026-10-01", "2026-10-02", "2026-10-03", "2026-10-05").forEach { repo.setCompleted(id, d(it), true) }
+        val t = repo.observeTotals().first()
+        assertEquals(3, t.bestStreak)
+        assertEquals(mapOf(BadgeKey.FIRST_BLOCK to d("2026-10-12")), t.badgeDates)
+    }
 }

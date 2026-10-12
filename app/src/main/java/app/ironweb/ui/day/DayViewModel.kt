@@ -32,6 +32,7 @@ data class DayUiState(
     val progress: DayProgress,
     val is24h: Boolean,
     val haptics: Boolean,
+    val sound: Boolean = false,
     /** Minute of day when [date] is today, else null (no current-time marker). */
     val nowMinute: Int?,
     val loading: Boolean = false,
@@ -71,6 +72,7 @@ class DayViewModel(
                     progress = d.progress,
                     is24h = s.use24h,
                     haptics = s.haptics,
+                    sound = s.sound,
                     nowMinute = if (day == today) now.hour * 60 + now.minute else null,
                 )
             }

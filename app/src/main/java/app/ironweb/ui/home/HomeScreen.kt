@@ -71,7 +71,7 @@ fun HomeScreen(
         state = state,
         contentPadding = contentPadding,
         onToggle = { item ->
-            if (!item.completed) Feedback.complete(view, state.haptics)
+            if (!item.completed) Feedback.complete(view, state.haptics, state.sound)
             vm.setCompleted(item, !item.completed)
         },
         onOpen = { onOpenBlock(it.block.id, state.date.toEpochDay()) },
@@ -150,7 +150,7 @@ fun HomeContent(
     }
 }
 
-private val Gutter = 16.dp
+internal val Gutter = 16.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -211,7 +211,7 @@ private fun LevelHeader(state: HomeState) {
 }
 
 @Composable
-private fun SectionHeading(text: String, modifier: Modifier = Modifier, trailing: String? = null) {
+internal fun SectionHeading(text: String, modifier: Modifier = Modifier, trailing: String? = null) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -240,7 +240,7 @@ private fun SectionHeading(text: String, modifier: Modifier = Modifier, trailing
 }
 
 @Composable
-private fun QuestList(quests: List<QuestState>) {
+internal fun QuestList(quests: List<QuestState>) {
     Column(Modifier.padding(top = 28.dp)) {
         SectionHeading("Quests", trailing = "+${Quests.ALL_DONE_BONUS_XP} XP for all three")
         Spacer(Modifier.height(4.dp))

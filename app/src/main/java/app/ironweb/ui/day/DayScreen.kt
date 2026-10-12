@@ -144,7 +144,7 @@ fun DayScreen(
                 twoPane = twoPane,
                 selectedId = pane?.blockId?.takeIf { it != 0L },
                 onBack = onBack,
-                onToggle = { id -> if (vm.toggle(id)) Feedback.complete(view, state.haptics) },
+                onToggle = { id -> if (vm.toggle(id)) Feedback.complete(view, state.haptics, state.sound) },
                 onOpen = open,
                 onAdd = add,
                 onMove = move,
