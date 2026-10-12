@@ -15,6 +15,9 @@ class AppContainer(context: Context) {
      */
     @Volatile var onChanged: () -> Unit = {}
 
+    /** No-op until Task 17 installs the real ReminderScheduler. */
+    @Volatile var reminderRescheduler: ReminderRescheduler = ReminderRescheduler {}
+
     val db: IronwebDatabase by lazy { IronwebDatabase.build(appContext) }
     val settingsStore: SettingsStore by lazy { SettingsStore(appContext) }
     val repository: Repository by lazy {

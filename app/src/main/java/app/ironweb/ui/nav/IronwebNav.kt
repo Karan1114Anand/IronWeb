@@ -63,6 +63,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import java.time.LocalDate
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import app.ironweb.IronwebApp
+import app.ironweb.ui.progress.ProgressScreen
+import app.ironweb.ui.progress.ProgressText
+import app.ironweb.ui.progress.ProgressViewModel
+import app.ironweb.ui.settings.SettingsScreen
+import app.ironweb.ui.settings.SettingsViewModel
 
 object Routes {
     const val TODAY = "today"
@@ -109,10 +120,17 @@ fun IronwebNav(nav: NavHostController = rememberNavController()) {
             restoreState = true
         }
     }
+    val snackbar = remember { SnackbarHostState() }
+    val container = (LocalContext.current.applicationContext as IronwebApp).container
+    // Badge unlocks announce themselves on whichever screen is open.
+    LaunchedEffect(container) {
+        container.repository.newBadges.collect { snackbar.showSnackbar(ProgressText.unlockedMessage(it)) }
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth < 600.dp) {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
+                snackbarHost = { SnackbarHost(snackbar) },
                 bottomBar = {
                     if (!Routes.hidesBars(current)) Column {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -133,7 +151,7 @@ fun IronwebNav(nav: NavHostController = rememberNavController()) {
                         }
                     }
                 },
-            ) { padding -> Graph(nav, padding) }
+            ) { padding -> Graph(nav, padding, snackbar) }
         } else {
             Row(Modifier.fillMaxSize()) {
                 if (!Routes.hidesBars(current)) NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
@@ -154,18 +172,19 @@ fun IronwebNav(nav: NavHostController = rememberNavController()) {
                 if (!Routes.hidesBars(current)) VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
+                    snackbarHost = { SnackbarHost(snackbar) },
                     contentWindowInsets = if (Routes.hidesBars(current)) ScaffoldDefaults.contentWindowInsets
                     else ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
-                ) { padding -> Graph(nav, padding) }
+                ) { padding -> Graph(nav, padding, snackbar) }
             }
         }
     }
 }
 
 @Composable
-private fun Graph(nav: NavHostController, padding: PaddingValues) {
+private fun Graph(nav: NavHostController, padding: PaddingValues, snackbar: SnackbarHostState) {
     Box(Modifier.fillMaxSize()) {
-        RouteGraph(nav, padding)
+        RouteGraph(nav, padding, snackbar)
         // Content scrolls edge to edge; keep the status bar legible over it.
         Box(
             Modifier
@@ -177,7 +196,7 @@ private fun Graph(nav: NavHostController, padding: PaddingValues) {
 }
 
 @Composable
-private fun RouteGraph(nav: NavHostController, padding: PaddingValues) {
+private fun RouteGraph(nav: NavHostController, padding: PaddingValues, snackbar: SnackbarHostState) {
     NavHost(nav, startDestination = Routes.TODAY) {
         composable(Routes.TODAY) {
             val vm = ironwebViewModel { HomeViewModel(it.repository, it.settingsStore.settings) }
@@ -198,8 +217,29 @@ private fun RouteGraph(nav: NavHostController, padding: PaddingValues) {
             val vm = ironwebViewModel { MonthViewModel(it.repository, it.settingsStore.settings) }
             MonthScreen(vm = vm, contentPadding = padding, onOpenDay = { day -> nav.navigate(Routes.day(day)) })
         }
-        composable(Routes.PROGRESS) { Placeholder("Progress", padding) }
-        composable(Routes.SETTINGS) { Placeholder("Settings", padding) }
+        composable(Routes.PROGRESS) {
+            val vm = ironwebViewModel { ProgressViewModel(it.repository) }
+            ProgressScreen(
+                vm = vm,
+                contentPadding = padding,
+                onOpenToday = {
+                    nav.navigate(Routes.TODAY) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+            )
+        }
+        composable(Routes.SETTINGS) {
+            val vm = ironwebViewModel {
+                SettingsViewModel(
+                    it.repository, it.settingsStore.settings, { t -> it.settingsStore.update(t) },
+                    { it.reminderRescheduler.rescheduleAll() },
+                )
+            }
+            SettingsScreen(vm = vm, snackbar = snackbar, contentPadding = padding)
+        }
         composable(Routes.DAY, listOf(navArgument("epochDay") { type = NavType.LongType })) { entry ->
             val day = LocalDate.ofEpochDay(entry.arguments?.getLong("epochDay") ?: LocalDate.now().toEpochDay())
             val vm = ironwebViewModel { DayViewModel(it.repository, it.settingsStore.settings, day) }
@@ -245,19 +285,6 @@ private fun RouteGraph(nav: NavHostController, padding: PaddingValues) {
             val vm = ironwebViewModel { EditorViewModel(it.repository, it.settingsStore.settings, id, day, start) }
             EditorScreen(vm = vm, contentPadding = padding, onClose = { nav.popBackStack() })
         }
-    }
-}
-
-/** Stand-in for screens built by later tasks. */
-@Composable
-private fun Placeholder(title: String, padding: PaddingValues) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .padding(padding),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
     }
 }
 
