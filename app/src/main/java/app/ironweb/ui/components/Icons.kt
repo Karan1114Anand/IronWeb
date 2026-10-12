@@ -28,6 +28,7 @@ object IronIcons {
         )
     }
     val Play by lazy { line("play", "M8 5.5v13l10-6.5z", filled = true) }
+    val External by lazy { line("external", "M13.5 4.5h6v6M19.5 4.5l-8.5 8.5M17.5 13.5v5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1h5") }
     val Flame by lazy {
         line(
             "flame",

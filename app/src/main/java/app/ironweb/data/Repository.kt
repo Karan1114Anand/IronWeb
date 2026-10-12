@@ -244,6 +244,24 @@ class Repository(
         onChanged()
     }
 
+    fun observeLinks(blockId: Long): Flow<List<LinkEntity>> = linkDao.forBlock(blockId)
+
+    fun observeLink(linkId: Long): Flow<LinkEntity?> = linkDao.observe(linkId)
+
+    /** The block's title, also for archived blocks; null when it does not exist. */
+    suspend fun blockTitle(blockId: Long): String? = blockDao.get(blockId)?.title
+
+    /** Removes one link. A finished link no longer counts for today's "Finish one video" quest. No-op if missing. */
+    suspend fun deleteLink(linkId: Long) {
+        val s = settings.first()
+        db.withTransaction {
+            val link = linkDao.get(linkId) ?: return@withTransaction
+            linkDao.delete(linkId)
+            if (link.finishedDate != null) recomputeFrom(clock(), s)
+        }
+        onChanged()
+    }
+
     suspend fun saveProgressNote(linkId: Long, note: String) {
         db.withTransaction {
             val link = linkDao.get(linkId) ?: throw IllegalArgumentException("No link $linkId")

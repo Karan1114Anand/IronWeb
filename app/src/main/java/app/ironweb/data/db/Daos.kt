@@ -48,6 +48,7 @@ interface LinkDao {
     @Query("SELECT COUNT(*) FROM links WHERE finishedDate = :date") suspend fun countFinishedOn(date: String): Int
     @Query("SELECT COUNT(*) FROM links WHERE blockId IN (:ids)") suspend fun countForBlocks(ids: List<Long>): Int
     @Query("SELECT * FROM links WHERE id = :id") suspend fun get(id: Long): LinkEntity?
+    @Query("SELECT * FROM links WHERE id = :id") fun observe(id: Long): Flow<LinkEntity?>
     @Query("SELECT * FROM links ORDER BY blockId, id") fun observeAll(): Flow<List<LinkEntity>>
     @Query("SELECT * FROM links WHERE blockId = :blockId ORDER BY id") suspend fun forBlockOnce(blockId: Long): List<LinkEntity>
     @Query("SELECT * FROM links WHERE blockId IN (:ids) ORDER BY id") suspend fun forBlocks(ids: List<Long>): List<LinkEntity>

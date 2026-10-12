@@ -331,6 +331,26 @@ class RepositoryTest {
         assertEquals(0, totalXp())
     }
 
+    @Test fun observeAndDeleteLinks() = runTest {
+        val id = repo.saveBlock(
+            block(title = "Lecture"),
+            listOf(LinkDraft(url = "https://youtu.be/dQw4w9WgXcQ"), LinkDraft(url = "example.com/notes")),
+        )
+        val links = repo.observeLinks(id).first()
+        assertEquals(listOf("https://youtu.be/dQw4w9WgXcQ", "example.com/notes"), links.map { it.url })
+        assertEquals("Lecture", repo.blockTitle(id))
+        assertEquals(links[0], repo.observeLink(links[0].id).first())
+
+        repo.recordVideoProgress(links[0].id, 900, 1000, today)
+        val before = changes
+        repo.deleteLink(links[0].id)
+        assertEquals(before + 1, changes)
+        assertNull(repo.observeLink(links[0].id).first())
+        assertEquals(listOf(links[1].id), repo.observeLinks(id).first().map { it.id })
+        assertEquals(0, db.linkDao().countFinishedOn(today.toString()))
+        repo.deleteLink(links[0].id) // already gone: no-op, no throw
+    }
+
     @Test fun videoProgressFinishesAtEightyPercentAndGivesNoXp() = runTest {
         val id = repo.saveBlock(block(), listOf(LinkDraft(url = "https://youtu.be/dQw4w9WgXcQ", title = "Talk")))
         val linkId = db.linkDao().forBlockOnce(id).single().id
