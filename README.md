@@ -41,8 +41,8 @@ These images are UI mockups drawn from the app's palette and screen text, not ca
 
 ## Download and install
 
-1. Open the [latest release](https://github.com/Karan1114Anand/IronWeb/releases/latest) and download `IronWeb-v1.0.0.apk`.
-2. Check the file. In a terminal: `sha256sum IronWeb-v1.0.0.apk`. The hash must match the one in the release notes.
+1. Open the [latest release](https://github.com/Karan1114Anand/IronWeb/releases/latest) and download `IronWeb-v1.0.1.apk`.
+2. Check the file. In a terminal: `sha256sum IronWeb-v1.0.1.apk`. The hash must match the one in the release notes.
 3. On the phone, allow installs from your browser or file manager (Settings, Apps, Special access, Install unknown apps).
 4. Open the APK and tap Install. Android 8.0 or newer is required.
 
