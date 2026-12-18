@@ -1,14 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="t" x1="110" y1="370" x2="400" y2="150" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#D8B65A"/>
-      <stop offset="0.33" stop-color="#B7793B"/>
-      <stop offset="0.66" stop-color="#7E5BA8"/>
-      <stop offset="1" stop-color="#3F6FB5"/>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#DDE5EE"/>
+      <stop offset="0.55" stop-color="#8C9BAD"/>
+      <stop offset="1" stop-color="#55627A"/>
     </linearGradient>
+    <linearGradient id="gold" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#C9893B"/>
+      <stop offset="1" stop-color="#F0D27A"/>
+    </linearGradient>
+    <clipPath id="frame"><rect x="24" y="24" width="464" height="464" rx="92"/></clipPath>
   </defs>
   <rect width="512" height="512" rx="112" fill="#12161B"/>
-  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#1E252D" stroke-width="4"/>
-  <path d="M110 370 L196 284 L256 326 L400 150" fill="none" stroke="url(#t)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="400" cy="150" r="22" fill="#8FB1E6"/>
+  <g clip-path="url(#frame)" fill="none" stroke="#2C3846" stroke-width="3" stroke-linejoin="round">
+    <line x1="256.0" y1="144.0" x2="256.0" y2="43.2"/><line x1="353.0" y1="200.0" x2="440.3" y2="149.6"/><line x1="353.0" y1="312.0" x2="440.3" y2="362.4"/><line x1="256.0" y1="368.0" x2="256.0" y2="468.8"/><line x1="159.0" y1="312.0" x2="71.7" y2="362.4"/><line x1="159.0" y1="200.0" x2="71.7" y2="149.6"/>
+    <polygon points="256.0,106.0 385.9,181.0 385.9,331.0 256.0,406.0 126.1,331.0 126.1,181.0"/><polygon points="256.0,68.0 418.8,162.0 418.8,350.0 256.0,444.0 93.2,350.0 93.2,162.0"/><polygon points="256.0,30.0 451.7,143.0 451.7,369.0 256.0,482.0 60.3,369.0 60.3,143.0"/>
+  </g>
+  <polygon points="256.0,144.0 353.0,200.0 353.0,312.0 256.0,368.0 159.0,312.0 159.0,200.0" fill="#171D24" stroke="url(#steel)" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M204 262 L240 298 L310 212" fill="none" stroke="url(#gold)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
