@@ -7,5 +7,10 @@ keystore.properties
 build/
 .gradle/
 .idea/
+.kotlin/
+*.keystore
+*.log
+.DS_Store
+*.iml
+dist/
 *.apk
-!release-notes/*.apk
