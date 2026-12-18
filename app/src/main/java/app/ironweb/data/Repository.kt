@@ -93,7 +93,6 @@ class Repository(
     /** Badges unlocked by a mutation of this repository instance (for a one-off snackbar). */
     val newBadges: SharedFlow<BadgeKey> = _newBadges.asSharedFlow()
 
-    // ---------------------------------------------------------------- observe
 
     fun observeDay(date: LocalDate): Flow<DayState> = observeRange(date, date).map { it.single() }
 
@@ -147,7 +146,6 @@ class Repository(
         }
     }
 
-    // ---------------------------------------------------------------- blocks
 
     /** Inserts (block.id == 0) or updates an active block, syncs its links; returns the block id. */
     suspend fun saveBlock(block: Block, links: List<LinkDraft>): Long {
@@ -203,7 +201,6 @@ class Repository(
         onChanged()
     }
 
-    // ---------------------------------------------------------------- completions
 
     /**
      * Idempotent. Throws IllegalArgumentException when the block does not occur on [date], when [date]
@@ -233,7 +230,6 @@ class Repository(
         onChanged()
     }
 
-    // ---------------------------------------------------------------- links / video
 
     /** Stores the resume position; marks the link finished (once, never undone) at >= 80%. No XP. */
     suspend fun recordVideoProgress(linkId: Long, positionSec: Int, durationSec: Int, today: LocalDate) {
@@ -277,7 +273,6 @@ class Repository(
         onChanged()
     }
 
-    // ---------------------------------------------------------------- quests / weeks
 
     /**
      * Generates the day's quests once: only for today or later, only when the day has at least one
@@ -333,7 +328,6 @@ class Repository(
         onChanged()
     }
 
-    // ---------------------------------------------------------------- backup
 
     /** Serializes every table plus the settings into one versioned JSON document. */
     suspend fun exportJson(): String {
@@ -387,7 +381,6 @@ class Repository(
         }
     }
 
-    // ---------------------------------------------------------------- internals
 
     private fun buildDay(
         date: LocalDate,

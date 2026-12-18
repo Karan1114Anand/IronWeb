@@ -13,7 +13,6 @@ class LinkResolverTest {
     private fun assertInvalid(raw: String) =
         assertTrue("expected Invalid for <$raw>", LinkResolver.resolve(raw) is ResolvedLink.Invalid)
 
-    // ---- YouTube forms
     @Test fun watch() {
         val r = yt("https://www.youtube.com/watch?v=$id")
         assertEquals(YouTubeRef(id, 0), r.ref)
@@ -30,7 +29,6 @@ class LinkResolverTest {
     @Test fun startMinutesSeconds() = assertEquals(125, yt("https://youtu.be/$id?t=2m5s").ref.startSeconds)
     @Test fun kindOfYoutube() = assertEquals(LinkKind.YOUTUBE, LinkResolver.kindOf(LinkResolver.resolve("https://youtu.be/$id")))
 
-    // ---- Web
     @Test fun plainDomainGetsHttps() {
         val r = web("example.com/page")
         assertEquals("https://example.com/page", r.url)
@@ -55,7 +53,6 @@ class LinkResolverTest {
     @Test fun punycodeDomainShownAsGiven() = assertEquals("xn--mnchen-3ya.de", web("https://xn--mnchen-3ya.de/").domain)
     @Test fun portKeptInUrlNotDomain() = assertEquals("example.com", web("https://example.com:8443/x").domain)
 
-    // ---- Invalid
     @Test fun blank() { assertInvalid(""); assertInvalid("   \n ") }
     @Test fun javascriptScheme() { assertInvalid("javascript:alert(1)"); assertInvalid("JavaScript:alert(1)") }
     @Test fun fileScheme() = assertInvalid("file:///etc/passwd")
@@ -73,7 +70,6 @@ class LinkResolverTest {
     @Test fun emptyHostRejected() { assertInvalid("https:///path"); assertInvalid("https://") }
     @Test fun tooLongRejected() = assertInvalid("https://example.com/" + "a".repeat(2049))
     @Test fun justUnderLimitAccepted() { web("https://example.com/" + "a".repeat(2000)) }
-    // ---- Backslash / authority confusion (Android's Uri ends the authority only at / ? #)
     @Test fun backslashUserinfoTrickRejected() {
         assertInvalid("https://youtube.com\\@evil.com/x")
         assertInvalid("https://evil.com\\@youtube.com/watch?v=$id")

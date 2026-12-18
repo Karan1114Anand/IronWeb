@@ -77,7 +77,6 @@ class SettingsViewModel(
         }
     }
 
-    // ------------------------------------------------------------------ backup
 
     suspend fun export(write: suspend (String) -> Result<Unit>) {
         val json = try {
